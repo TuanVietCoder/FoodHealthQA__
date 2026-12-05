@@ -64,8 +64,42 @@ class LabelConsistencyTests(unittest.TestCase):
         # cho phép CAUTION không có nghĩa cho phép nhãn khác
         self.assertFalse(pipeline.check_answer_sources("Ổn [JECFA_EVALUATIONS].\nSAFETY_LABEL: UNSAFE", ALLOWED, "SAFE", ("CAUTION",))[0])
 
+    def test_bracketed_label_line_is_not_a_source(self):
+        # LLM đôi khi viết "[SAFETY_LABEL: CAUTION]"; đó là dòng nhãn, không phải mã nguồn ngoài danh sách
+        ok, reason = pipeline.check_answer_sources("Cần lưu ý [JECFA_EVALUATIONS].\n[SAFETY_LABEL: CAUTION]", ALLOWED, "CAUTION")
+        self.assertTrue(ok, reason)
+        # nhãn trong ngoặc vẫn được so với nhãn của bộ luật
+        self.assertFalse(pipeline.check_answer_sources("Ổn [JECFA_EVALUATIONS].\n[SAFETY_LABEL: SAFE]", ALLOWED, "UNSAFE")[0])
+
     def test_missing_label_line_is_not_blocked(self):
         self.assertTrue(pipeline.check_answer_sources("Cần lưu ý [JECFA_EVALUATIONS].", ALLOWED, "CAUTION")[0])
+
+
+class CitationCanonicalizationTests(unittest.TestCase):
+    """clean_llm_citations_and_label chạy TRƯỚC cổng nguồn: không được đổi một mã chuẩn hợp lệ thành mã khác."""
+
+    def _clean(self, text):
+        return pipeline.clean_llm_citations_and_label(text + "\nSAFETY_LABEL: CAUTION", expected_label="CAUTION")
+
+    def test_jemra_part3_code_is_kept_not_rewritten_to_priority_list(self):
+        # lỗi cũ: 'JEMRA.*Part\s*3' không khớp 'PART_3' → đổi thành WHO_JEMRA_PRIORITY_ALLERGENS → cổng chặn oan
+        out = self._clean("Cần thận trọng [FAO_WHO_JEMRA_PART_3].")
+        self.assertIn("[FAO_WHO_JEMRA_PART_3]", out)
+        self.assertNotIn("WHO_JEMRA_PRIORITY_ALLERGENS", out)
+        self.assertTrue(pipeline.check_answer_sources(out, ["FAO_WHO_JEMRA_PART_3"], "CAUTION")[0])
+
+    def test_jemra_part3_free_text_and_priority_list_still_map(self):
+        self.assertIn("[FAO_WHO_JEMRA_PART_3]", self._clean("[Nguồn: FAO/WHO JEMRA Part 3 (2023)]"))
+        self.assertIn("[WHO_JEMRA_PRIORITY_ALLERGENS]", self._clean("[WHO_JEMRA_PRIORITY_ALLERGENS]"))
+
+    def test_both_codes_in_one_bracket_are_kept(self):
+        out = self._clean("[US_FDA_FALCPA, US_FDA_FASTER_ACT_2023]")
+        self.assertIn("[US_FDA_FALCPA]", out)
+        self.assertIn("[US_FDA_FASTER_ACT_2023]", out)
+
+    def test_pal_matches_whole_word_only(self):
+        self.assertIn("[FAO_WHO_JEMRA_PART_3]", self._clean("[PAL]"))
+        self.assertNotIn("FAO_WHO_JEMRA_PART_3", self._clean("[Ascorbyl_palmitate]"))
 
 
 class GenerateLlmAnswerGateTests(unittest.TestCase):

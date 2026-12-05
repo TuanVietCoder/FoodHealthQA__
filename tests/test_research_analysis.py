@@ -27,8 +27,7 @@ class JudgeHelpersTests(unittest.TestCase):
 
     def test_unverified_quote_downgraded(self):
         pred = {"id": "q", "config": "B", "answer": "Aspartame (INS 951) bị cấm hoàn toàn trong đồ uống ở Việt Nam.",
-                "ground_truth_text": "Thành phần: nước, aspartame (INS 951)",
-                "retrieved_passages": [{"text": "Thông tư 24 cho phép sử dụng aspartame trong đồ uống."}]}
+                "llm_context": "## Bằng chứng thu thập được:\nThông tư 24 cho phép sử dụng aspartame trong đồ uống."}
         original = jf.pl._call_llm
         jf.pl._call_llm = lambda *a, **k: '[{"i": 1, "label": "CONTRADICTED", "quote": "đoạn này không hề có trong bằng chứng"}]'
         try:
@@ -39,6 +38,18 @@ class JudgeHelpersTests(unittest.TestCase):
         self.assertEqual(res["claims"][0]["judge_label"], "CONTRADICTED")
         self.assertEqual(res["claims"][0]["label"], "NOT_ENOUGH_INFO")   # trích dẫn bịa → hạ nhãn
         self.assertFalse(res["claims"][0]["quote_verified"])
+
+    def test_missing_context_not_judged(self):
+        # không có ngữ cảnh LLM đã đọc → không chấm (chấm trên bằng chứng thiếu làm NOT_ENOUGH_INFO tăng giả tạo)
+        pred = {"id": "q2", "config": "B", "answer": "Aspartame có ADI 40 mg/kg.",
+                "retrieved_passages": [{"text": "ADI aspartame 40 mg/kg"}]}
+        original = jf.pl._call_llm
+        jf.pl._call_llm = lambda *a, **k: self.fail("không được gọi giám khảo khi thiếu ngữ cảnh")
+        try:
+            res = jf.judge_one(pred, {})
+        finally:
+            jf.pl._call_llm = original
+        self.assertEqual(res.get("error"), "missing_context")
 
     def test_cohen_kappa(self):
         self.assertAlmostEqual(jf.cohen_kappa([("S", "S"), ("N", "N"), ("C", "C")]), 1.0)

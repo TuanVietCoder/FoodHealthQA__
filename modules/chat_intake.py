@@ -338,11 +338,14 @@ def _extract_allergens(text, folded, idx, foodon_catalog):
             if start_in_seg >= 0:
                 pos = m.end() + start_in_seg + len(part)
             term_fold = part.strip(" .,:;-")
-            if not term_fold or term_fold in _ALLERGY_FILLER:
+            if not term_fold:
                 continue
             raw = _orig_slice(text, idx, m.end() + start_in_seg, m.end() + start_in_seg + len(part)).strip(" .,:;-") \
                 if start_in_seg >= 0 else term_fold
             raw = raw or term_fold
+            # Bỏ dấu làm "cá" (dị nguyên) trùng "cả" (từ đệm: "không dị ứng gì cả") → xét chữ gốc có dấu.
+            if term_fold in _ALLERGY_FILLER and not (term_fold == "ca" and raw.casefold() == "cá"):
+                continue
             if len(term_fold) > 40 or len(term_fold.split()) > 5:
                 errors.append(f"Không hiểu dị nguyên **'{raw}'** — vui lòng ghi ngắn gọn tên thực phẩm (vd: tôm, đậu phộng, sữa).")
                 continue
@@ -473,33 +476,44 @@ def profile_summary(profile: Dict[str, Any]) -> str:
     p = profile or empty_profile()
     if not p.get("declared"):
         return "Chưa khai báo"
+    # Viết như câu thường, không dấu hai chấm: "1 tuổi (trẻ dưới 6 tuổi); dị ứng cá; chưa nêu bệnh nền".
+    # Phần đã nêu đứng trước, phần chưa nêu để cuối.
+    def _lc(s):  # chữ thường đầu từ khi đứng giữa câu, giữ nguyên chữ viết tắt (PKU, CKD)
+        s = re.sub(r"^Bệnh nhân\s+", "", str(s or "").strip())   # "Bệnh nhân Phenylketon niệu PKU" → "phenylketon niệu PKU"
+        return s[:1].lower() + s[1:] if s[:2] and not s[:2].isupper() else s
+
     parts = []
+    age = None
     if p.get("age_months") is not None:
-        parts.append(f"{p['age_months']} tháng tuổi")
+        age = f"{p['age_months']} tháng tuổi"
     elif p.get("age"):
-        parts.append(f"{p['age']} tuổi")
+        age = f"{p['age']} tuổi"
     elif p.get("age_group") in AGE_GROUP_LABEL:
-        parts.append(AGE_GROUP_LABEL[p["age_group"]])
+        age = AGE_GROUP_LABEL[p["age_group"]]
+    # "Trẻ dưới 6 tuổi" do hệ thống suy ra từ tuổi (merge_profile): ghi kèm tuổi, không lẫn vào bệnh nền người dùng khai
+    if _CHILD_KEY in p.get("conditions", []):
+        age = f"{age} (trẻ dưới 6 tuổi)" if age else "trẻ dưới 6 tuổi"
+    if age:
+        parts.append(age)
     if p.get("gender"):
         parts.append(p["gender"])
     if p.get("pregnant"):
         parts.append("đang mang thai")
     if p.get("lactating"):
         parts.append("đang cho con bú")
-    # "Trẻ dưới 6 tuổi" do hệ thống suy ra từ tuổi (merge_profile) nên hiện ở dòng nhóm tuổi, không lẫn vào bệnh nền người dùng khai
-    if _CHILD_KEY in p.get("conditions", []):
-        parts.append("nhóm tuổi: trẻ dưới 6 tuổi")
-    conds = [_CONDITION_SHORT.get(k, k) for k in p.get("conditions", []) if k != _CHILD_KEY]
+    conds = [_lc(_CONDITION_SHORT.get(k, k)) for k in p.get("conditions", []) if k != _CHILD_KEY]
     if conds:
-        parts.append("bệnh nền/đối tượng: " + ", ".join(conds))
+        parts.append(", ".join(conds))
     elif p.get("healthy"):
         parts.append("không bệnh nền")
     if p.get("allergens"):
-        parts.append("dị ứng: " + ", ".join(a.get("label") or a.get("term", "") for a in p["allergens"]))
+        parts.append("dị ứng " + ", ".join(_lc(a.get("label") or a.get("term", "")) for a in p["allergens"]))
     elif p.get("no_allergy"):
         parts.append("không dị ứng")
-    if not (conds or p.get("healthy") or p.get("allergens") or p.get("no_allergy")):
-        parts.append("chưa nêu bệnh nền/dị ứng")
+    missing = ([] if (conds or p.get("healthy")) else ["bệnh nền"]) \
+        + ([] if (p.get("allergens") or p.get("no_allergy")) else ["dị ứng"])
+    if missing:
+        parts.append("chưa nêu " + " và ".join(missing))
     return "; ".join(parts) or "Đã khai báo (không có thông tin đặc biệt)"
 
 
@@ -707,6 +721,20 @@ def display_name_from_file(filename: str, max_len: int = 40) -> str:
     return stem if len(stem) <= max_len else stem[: max_len - 13] + "…" + stem[-12:]
 
 
+def _drop_repeated_head(name: str) -> str:
+    """Bỏ cụm từ đầu bị lặp ngay sau nó (so sánh không dấu, không phân biệt hoa thường).
+
+    OCR thường trả cả nhãn thành MỘT dòng liền, nên dòng tiêu đề ("DẦU ĂN DINH DƯỠNG") dính vào câu mô tả ngay sau
+    ("Dầu ăn dinh dưỡng VIO được làm từ…") → "DẦU ĂN DINH DƯỠNG Dầu ăn dinh dưỡng". Giữ lần xuất hiện đầu tiên.
+    """
+    words = name.split()
+    folded = [fold(w) for w in words]
+    for k in range(len(words) // 2, 1, -1):
+        if folded[:k] == folded[k:2 * k]:
+            return " ".join(words[:k])
+    return name
+
+
 def guess_product_name(ocr_text: str, max_len: int = 60, max_words: int = 8) -> str:
     """Đoán tên sản phẩm từ phần chữ đứng TRƯỚC 'Thành phần' trên nhãn ('' nếu không đoán được).
 
@@ -722,7 +750,7 @@ def guess_product_name(ocr_text: str, max_len: int = 60, max_words: int = 8) -> 
         stop = _NAME_STOP.search(head, m.start() + 1)
         end = stop.start() if stop else len(head)
         name = _orig_slice(text, idx, m.start(), end).strip(" -,|")
-        name = " ".join(name.split()[:max_words])[:max_len].strip()
+        name = _drop_repeated_head(" ".join(name.split()[:max_words]))[:max_len].strip()
         if len(name.split()) >= 2:
             return name
     lines = [l.strip(" -:•*|") for l in text.splitlines()]
@@ -739,7 +767,7 @@ def guess_product_name(ocr_text: str, max_len: int = 60, max_words: int = 8) -> 
 
 def validate_image(data: bytes, name: str = "") -> Tuple[Optional[Any], Optional[str]]:
     """Mở và kiểm tra ảnh nhãn. Trả về (PIL.Image, None) hoặc (None, thông báo lỗi)."""
-    from PIL import Image, ImageStat, UnidentifiedImageError
+    from PIL import Image, ImageOps, ImageStat, UnidentifiedImageError
 
     ext = name.rsplit(".", 1)[-1].lower() if "." in (name or "") else ""
     if name and ext not in ALLOWED_IMAGE_EXT:
@@ -756,6 +784,9 @@ def validate_image(data: bytes, name: str = "") -> Tuple[Optional[Any], Optional
         img.load()
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
         return None, f"Không đọc được tệp **{name or 'ảnh'}** — tệp hỏng hoặc không phải ảnh " + ", ".join(e.upper() for e in ALLOWED_IMAGE_EXT if e != "jpeg") + "."
+    # Xoay theo thẻ EXIF của ảnh điện thoại: cấu hình C đọc ảnh bằng cv2.imread (tự xoay theo EXIF), còn PIL thì không
+    # → không xoay thì chat OCR ảnh chụp dọc bị nằm ngang, khác với cách hệ thống được đánh giá.
+    img = ImageOps.exif_transpose(img)
     img = img.convert("RGB")
     w, h = img.size
     if min(w, h) < MIN_IMAGE_SIDE:

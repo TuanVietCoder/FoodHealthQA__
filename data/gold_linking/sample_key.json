@@ -1,0 +1,189 @@
+{
+  "sampler_version": "linking_gold_sampler_v2_image_level",
+  "benchmark": "data/foodhealthqa_eval_set.jsonl",
+  "benchmark_sha1": "ba9407d0ce7b7e7198bce147b0b9d940fef80419",
+  "split": "test",
+  "dev_fraction": 0.5,
+  "seed": 2026,
+  "n_images_pool": 181,
+  "unit": "image; annotator lists every additive in the full Config-B ingredient text (one row per substance)",
+  "stratum_rule": "number of numeric additive-like codes in the text (regex, quantities removed), not the linker",
+  "stratum_population": {
+    "0_ma": 20,
+    "1-3_ma": 68,
+    "4-7_ma": 48,
+    "8+_ma": 45
+  },
+  "stratum_sampled": {
+    "4-7_ma": 12,
+    "1-3_ma": 10,
+    "8+_ma": 10,
+    "0_ma": 8
+  },
+  "stratum_weight_note": "chỉ số toàn tập test = Σ_s (population_s / Σ population) × chỉ số_s",
+  "annotators": [
+    "A"
+  ],
+  "images": {
+    "0007": {
+      "stratum": "4-7_ma",
+      "n_codes_regex": 5
+    },
+    "0014": {
+      "stratum": "1-3_ma",
+      "n_codes_regex": 2
+    },
+    "0035": {
+      "stratum": "1-3_ma",
+      "n_codes_regex": 1
+    },
+    "0054": {
+      "stratum": "4-7_ma",
+      "n_codes_regex": 7
+    },
+    "0056": {
+      "stratum": "8+_ma",
+      "n_codes_regex": 8
+    },
+    "0057": {
+      "stratum": "1-3_ma",
+      "n_codes_regex": 1
+    },
+    "0086": {
+      "stratum": "8+_ma",
+      "n_codes_regex": 8
+    },
+    "0135": {
+      "stratum": "0_ma",
+      "n_codes_regex": 0
+    },
+    "0145": {
+      "stratum": "1-3_ma",
+      "n_codes_regex": 3
+    },
+    "0162": {
+      "stratum": "4-7_ma",
+      "n_codes_regex": 5
+    },
+    "0190": {
+      "stratum": "4-7_ma",
+      "n_codes_regex": 6
+    },
+    "0217": {
+      "stratum": "1-3_ma",
+      "n_codes_regex": 3
+    },
+    "0244": {
+      "stratum": "4-7_ma",
+      "n_codes_regex": 4
+    },
+    "0255": {
+      "stratum": "8+_ma",
+      "n_codes_regex": 19
+    },
+    "0274": {
+      "stratum": "4-7_ma",
+      "n_codes_regex": 4
+    },
+    "0277": {
+      "stratum": "8+_ma",
+      "n_codes_regex": 8
+    },
+    "0279": {
+      "stratum": "0_ma",
+      "n_codes_regex": 0
+    },
+    "0293": {
+      "stratum": "4-7_ma",
+      "n_codes_regex": 7
+    },
+    "0304": {
+      "stratum": "4-7_ma",
+      "n_codes_regex": 4
+    },
+    "0308": {
+      "stratum": "1-3_ma",
+      "n_codes_regex": 1
+    },
+    "0321": {
+      "stratum": "4-7_ma",
+      "n_codes_regex": 4
+    },
+    "0369": {
+      "stratum": "0_ma",
+      "n_codes_regex": 0
+    },
+    "0370": {
+      "stratum": "4-7_ma",
+      "n_codes_regex": 5
+    },
+    "0402": {
+      "stratum": "8+_ma",
+      "n_codes_regex": 12
+    },
+    "0420": {
+      "stratum": "0_ma",
+      "n_codes_regex": 0
+    },
+    "0425": {
+      "stratum": "8+_ma",
+      "n_codes_regex": 10
+    },
+    "0428": {
+      "stratum": "1-3_ma",
+      "n_codes_regex": 2
+    },
+    "0432": {
+      "stratum": "0_ma",
+      "n_codes_regex": 0
+    },
+    "0433": {
+      "stratum": "1-3_ma",
+      "n_codes_regex": 2
+    },
+    "0460": {
+      "stratum": "8+_ma",
+      "n_codes_regex": 10
+    },
+    "0461": {
+      "stratum": "4-7_ma",
+      "n_codes_regex": 5
+    },
+    "0463": {
+      "stratum": "8+_ma",
+      "n_codes_regex": 14
+    },
+    "0471": {
+      "stratum": "0_ma",
+      "n_codes_regex": 0
+    },
+    "0483": {
+      "stratum": "1-3_ma",
+      "n_codes_regex": 3
+    },
+    "0484": {
+      "stratum": "8+_ma",
+      "n_codes_regex": 15
+    },
+    "0515": {
+      "stratum": "8+_ma",
+      "n_codes_regex": 10
+    },
+    "0517": {
+      "stratum": "4-7_ma",
+      "n_codes_regex": 5
+    },
+    "0539": {
+      "stratum": "0_ma",
+      "n_codes_regex": 0
+    },
+    "0543": {
+      "stratum": "1-3_ma",
+      "n_codes_regex": 2
+    },
+    "0599": {
+      "stratum": "0_ma",
+      "n_codes_regex": 0
+    }
+  }
+}

@@ -100,6 +100,7 @@ MANUAL = {
                         ("jecfa/Chemical_822.html", "INS matches 627 Evaluations Evaluation year: 1993 ADI: NOT SPECIFIED")],
     "INS 1420": [("efsa_2017_4911.pdf", "the Panel concluded that there is no safety concern for the use of modiﬁed starches as food additives at the reported uses and use levels for the general population and that there is no need for a numerical ADI")],
     "INS 171": [("efsa_2021_6585.pdf", "Based on all the evidence available, a concern for genotoxicity could not be ruled out, and given the many uncertainties, the Panel concluded that E 171 can no longer be considered as safe when used as a food additive")],
+    "INS 435": [("jecfa/Chemical_3585.html", "Evaluation year: 2026 ADI: Group ADI of 0-25 mg/kg bw as total polyoxyethylene (20) sorbitan esters")],
     "INS 491": [("jecfa/Chemical_2271.html", "Evaluation year: 2026 ADI: Temporary group ADI of 0-25 mg/kg bw as total polyoxyethylene (20) sorbitan esters")],
     "INS 492": [("jecfa/Chemical_3983.html", "Evaluation year: 2026 ADI: Temporary group ADI of 0-25 mg/kg bw as total polyoxyethylene (20) sorbitan esters")],
     "INS 160c(i)": [("jecfa/Chemical_4486.html", "ADI: No safety concern at current levels of intake when used as a flavouring agent"),

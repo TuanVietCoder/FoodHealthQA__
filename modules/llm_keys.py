@@ -1,10 +1,10 @@
 """
 Quản lý danh sách khóa API Gemini cho các lần chạy dài, bị giới hạn hạn mức theo ngày.
 
-Nguồn khóa (theo thứ tự ưu tiên, gộp lại và loại trùng):
-  1. Biến môi trường / .env  GEMINI_API_KEYS  (phân tách bằng dấu phẩy, chấm phẩy hoặc xuống dòng)
-  2. File gemini_keys.txt ở thư mục gốc dự án (mỗi dòng một khóa, '#' là chú thích)
-  3. GEMINI_API_KEY / GOOGLE_API_KEY (một khóa, như trước đây)
+Nguồn khóa (theo thứ tự ưu tiên, gộp lại và loại trùng) — chỉ đọc từ biến môi trường / .env:
+  1. GEMINI_API_KEYS  (phân tách bằng dấu phẩy, chấm phẩy hoặc xuống dòng)
+  2. GEMINI_API_KEY / GOOGLE_API_KEY (một khóa, như trước đây)
+(File gemini_keys.txt không còn được đọc: mọi khóa để trong .env.)
 
 Cách dùng khóa: dùng lần lượt từng khóa cho đến khi hết hạn mức ngày (HTTP 429 "PerDay" hoặc chạm
 GEMINI_DAILY_LIMIT_PER_KEY), rồi mới chuyển sang khóa kế tiếp. Hết toàn bộ khóa thì ở chế độ strict
@@ -27,7 +27,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parent.parent
-KEYS_FILE = _ROOT / "gemini_keys.txt"
 USAGE_FILE = _ROOT / "data" / "runs" / "gemini_key_usage.json"
 
 
@@ -60,8 +59,8 @@ def _split(text: str) -> list[str]:
     return [p.strip() for p in re.split(r"[,;\r\n]+", text or "") if p.strip() and not p.strip().startswith("#")]
 
 
-def load_keys(keys_file: Path | None = None) -> list[str]:
-    """Đọc danh sách khóa từ env/.env, gemini_keys.txt và khóa đơn; giữ thứ tự, bỏ trùng."""
+def load_keys() -> list[str]:
+    """Đọc danh sách khóa từ biến môi trường / .env (GEMINI_API_KEYS, rồi khóa đơn); giữ thứ tự, bỏ trùng."""
     try:
         from dotenv import load_dotenv
         load_dotenv(_ROOT / ".env")
@@ -69,17 +68,9 @@ def load_keys(keys_file: Path | None = None) -> list[str]:
         pass
     keys: list[str] = []
     keys += _split(os.environ.get("GEMINI_API_KEYS", ""))
-    path = Path(keys_file) if keys_file else KEYS_FILE
-    try:
-        for line in path.read_text(encoding="utf-8").splitlines():
-            line = line.split("#", 1)[0].strip()
-            if line:
-                keys.append(line)
-    except OSError:
-        pass
     for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
-        if os.environ.get(var):
-            keys.append(os.environ[var].strip())
+        # tách luôn danh sách: nhiều khóa ghi nhầm vào biến số ít "k1,k2" không được gửi đi như một khóa
+        keys += _split(os.environ.get(var, ""))
     return list(dict.fromkeys(k for k in keys if k))
 
 
@@ -89,9 +80,13 @@ def _quota_day() -> str:
 
 
 def classify_error(exc: Exception) -> str:
-    """'daily' = hết hạn mức ngày, 'rate' = giới hạn theo phút (chờ rồi thử lại), 'other' = lỗi khác."""
+    """'daily' = hết hạn mức ngày, 'rate' = giới hạn theo phút (chờ rồi thử lại),
+    'auth' = khóa hỏng (sai khóa, tài khoản dịch vụ bị xóa/vô hiệu, không có quyền) -> bỏ khóa, 'other' = lỗi khác."""
     msg = str(exc)
     low = msg.lower()
+    if any(s in low for s in ("401", "unauthenticated", "permission_denied", "api key not valid",
+                              "api_key_invalid", "account_state_invalid", "access_token_type_unsupported")):
+        return "auth"
     if "429" not in msg and "resource_exhausted" not in low and "quota" not in low:
         return "other"
     if "perday" in low.replace(" ", "").replace("_", "") or "per day" in low or "daily" in low:

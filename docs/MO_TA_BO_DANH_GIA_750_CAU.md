@@ -1,6 +1,6 @@
 # Mô tả bộ đánh giá FoodHealthQA (750 câu)
 
-Bộ `data/foodhealthqa_eval_set.jsonl` (kèm `.csv` và `_summary.json`) là **bộ đánh giá duy nhất** của hệ thống: mọi script chấm điểm đều dùng bộ này. Giao diện hỏi đáp **không** dùng bộ này làm tri thức hay ví dụ; chế độ "Báo cáo nghiên cứu" của giao diện chỉ đọc bộ này để hiển thị kết quả đã chấm. Mọi số liệu dưới đây được tính trực tiếp từ file dữ liệu.
+Bộ `data/foodhealthqa_eval_set.jsonl` (kèm `.csv` và `_summary.json`) là **bộ đánh giá duy nhất** của hệ thống: mọi script chấm điểm đều dùng bộ này. Giao diện hỏi đáp **không** dùng bộ này làm tri thức hay ví dụ; chế độ "Báo cáo nghiên cứu" của giao diện chỉ đọc bộ này để hiển thị kết quả đã chấm. Mọi số liệu dưới đây được tính trực tiếp từ file dữ liệu. **Bộ này hiện là phiên bản v1.2** (nguồn gốc nhãn từng câu: `data/foodhealthqa_eval_set_provenance.csv`); v1.0 và v1.1 được lưu ở `data/archive/eval_set_versions/`. Các số liệu mục 4 là của v1.2. Lịch sử phiên bản, tệp nào ứng với phiên bản nào: mục 1.1.
 
 ## 1. Tổng quan
 
@@ -13,7 +13,57 @@ Bộ `data/foodhealthqa_eval_set.jsonl` (kèm `.csv` và `_summary.json`) là **
 | Số mã INS khác nhau xuất hiện | 63 (trong 547 câu có mã INS) |
 | Số nguồn trích dẫn khác nhau | 18 mã nguồn |
 | Trạng thái | Silver kiểm chứng bằng quy tắc, **không có chuyên gia** (`expert_validated = false` ở cả 750 bản ghi) |
-| Phiên bản | Tập con của bản nguồn v5 (2.311 bản ghi); cùng mã câu hỏi và cùng đáp án với bản nguồn |
+| Phiên bản | **v1.2**: tập con của bản nguồn v5 (2.311 bản ghi), cùng 750 mã câu hỏi; **190 bản ghi đã chỉnh nhãn hoặc đáp án** so với bản gốc v1.0 (mục 1.1). Trường `benchmark_version` trong dữ liệu vẫn ghi `v5` ở mọi phiên bản (chỉ bản nguồn). |
+
+### 1.1. Lịch sử phiên bản
+
+| Phiên bản | Tệp | Nội dung thay đổi | Kiểm chứng |
+|---|---|---|---|
+| **v1.0** | `archive/eval_set_versions/foodhealthqa_eval_set_v1_0.jsonl`, `.csv` | Bản dựng gốc 750 câu từ bản nguồn v5; đáp án và nhãn do `create_benchmark_v5.py` sinh. | Cổng G1–G6: 0 lỗi (nhưng G1 chỉ kiểm hình thức, xem BAO_CAO_DANH_GIA_BENCHMARK_CHUNG_CU.md) |
+| **v1.1** | `archive/eval_set_versions/foodhealthqa_eval_set_v1_1.jsonl`, `.csv` | Rà soát tay mẫu 153 câu (20,4%), nhật ký `data/audit-changelog-label-v5.md`: 142 câu `SAFE → NOT_DECLARED` (nhãn chỉ không kê khai một nhóm chất; thêm mệnh đề "không thể coi là an toàn", `binary_answer` Yes → No); 10 câu `CRITICAL_ALERT → CAUTION` (chỉ có cảnh báo nhiễm chéo PAL); 1 câu `CAUTION → ABSTAIN` (đường chỉ ghi "ít hơn 1 g"). | 153 câu do người đọc song song nhãn, câu hỏi, đáp án; chưa có chuyên gia |
+| **v1.2 (hiện hành)** | `foodhealthqa_eval_set.jsonl`, `.csv`, `foodhealthqa_eval_set_provenance.csv` | Áp quy tắc rút ra từ 153 câu bằng `scripts_research/apply_label_rules.py`: **R1** 28 câu `SAFE → NOT_DECLARED` (cùng khuôn mẫu); **R2** 9 câu `CRITICAL_ALERT → CAUTION`; **R3** 12 câu ADI "not specified / not limited": giữ nhãn SAFE, chỉ đổi tiêu đề và một câu đáp án (quyết định của tác giả). | 37 câu suy ra theo quy tắc (chưa ai đọc từng câu) và 12 câu theo quyết định của tác giả; 153 câu của v1.1 giữ nguyên. Cổng G1–G6: 0 lỗi sau khi cập nhật các cổng (xem dưới) |
+
+- **Lược đồ không đổi** ở cả ba phiên bản: 54 khóa trong JSONL (518 bản ghi có 53 khóa, 232 bản ghi có 54 khóa vì `authority_topic` chỉ có ở một số bản ghi) và 19 cột trong CSV, 750 dòng. Nguồn gốc nhãn (quy tắc nào, mức kiểm chứng) ghi ở tệp riêng `foodhealthqa_eval_set_provenance.csv` (202 dòng: 153 `manual_audit`/`hand_verified`, 28 R1 và 9 R2 `rule_extrapolated`, 12 R3 `author_decision`).
+- **Bản ghi khác bộ gốc:** v1.1 khác v1.0 ở 153 bản ghi; v1.2 khác v1.1 ở 49 bản ghi (37 + 12), tức khác v1.0 ở 190 bản ghi. Các trường đổi: `label_v5`, `gold_safety_label`, `binary_answer`, `binary_answer_v5`, `reference_answer`, `reference_answer_v5`.
+- **Cổng kiểm chứng đã cập nhật** (`scripts_research/verify_v5_answers.py`) cho khớp ngữ nghĩa nhãn mới, mặc định vẫn kiểm bản nguồn: G1 nhận "KHÔNG PHÁT HIỆN" là tiêu đề hợp lệ của `NOT_DECLARED`; G3 nhận `CAUTION` cho câu chỉ có PAL và `ABSTAIN` cho đường chỉ có cận trên vượt ngưỡng 0,5 g/100 g; G4 không đòi nguồn dị nguyên cho `NOT_DECLARED` ở nhóm dễ tổn thương. Thêm tham số `--src` và `--out`.
+- **Tệp mặc định:** từ khi chọn v1.2 làm bộ đánh giá, `data/foodhealthqa_eval_set.jsonl` chính là v1.2 nên mọi script chấm điểm tự đọc v1.2, không cần truyền đường dẫn. **Số liệu đo trước đây (trước v1.1) gắn với nhãn v1.0 và phải chạy lại.** Riêng `calibrate_confidence.py` phải chạy với `--out-dir` mới (các dòng trong `data/calibration/rule_runs.jsonl` lưu sẵn nhãn chuẩn v1.0 và bị bỏ qua nếu chạy lại với cùng thư mục).
+
+| `gold_safety_label` | v1.0 | v1.1 | v1.2 |
+|---|---:|---:|---:|
+| SAFE | 285 | 143 | 115 |
+| CAUTION | 277 | 428 | 465 |
+| UNSAFE | 85 | 85 | 85 |
+| ABSTAIN | 72 | 73 | 73 |
+| CRITICAL_ALERT | 31 | 21 | 12 |
+
+### 1.2. Đồng bộ máy luật với nhãn v1.2
+
+Đợt rà soát v1.1/v1.2 đổi định nghĩa nhãn ở hai chỗ: **"nhãn không kê khai" là thận trọng, không phải an toàn** (170 câu `SAFE → CAUTION`) và **"có thể chứa" (PAL) là thận trọng, không phải khẩn cấp** (19 câu `CRITICAL_ALERT → CAUTION`). Máy luật cũ mang cùng cách hiểu cũ (không có cảnh báo → `SAFE`; PAL → `UNSAFE`) nên đã được sửa theo cùng định nghĩa:
+
+| Phiên bản luật (`RULES_VERSION`) | Thay đổi trong máy luật (`modules/pipeline.py`, `modules/label_absence.py`) |
+|---|---|
+| `rules_v5_not_declared_pal_caution` | PAL → `CAUTION`; trạng thái `NOT_DECLARED` (nhãn an toàn `CAUTION`) khi câu hỏi nhắm một chất / nhóm chất / dị nguyên mà nhãn không kê khai (nhóm chuyên biệt trong `knowledge_base/label_absence_families.json` và tổng quát theo KB); chất có kết luận của EFSA/FDA/EU (INS 171, 249, 250, 127, nhóm màu Phụ lục V) → `CAUTION` trừ câu chỉ hỏi "có được phép không"; gộp cảnh báo dị nguyên trùng. |
+| `rules_v6_pku_pal_flags_scoped_adi` | (1) Người PKU + nhãn kê khai aspartame (INS 951/962) → `CRITICAL_ALERT` (21 CFR 172.804(d)(2)). (2) Cụm thuộc khối "có thể chứa" mà bộ bóc tách đã gắn cờ `is_precautionary` được xếp là PAL; bộ bóc tách nhận thêm "sản xuất trên cùng thiết bị", "…sản phẩm có chứa…" và dừng danh sách thành phần ở câu cảnh báo dị ứng mở đầu câu mới. (3) Câu hỏi nêu đích danh phụ gia (không hỏi liều/vượt ADI) chỉ xét độ đủ dữ liệu ADI của chính phụ gia đó. |
+
+**Kết quả đo** (`data/calibration_v1_2/`, `rules_v5`, không ngưỡng; "561" là câu giữ nguyên nhãn so với v1.0, "189" là câu đổi nhãn theo định nghĩa mới):
+
+| Cấu hình | 750 câu | 561 câu | 189 câu | Tập test (363) | False-safe |
+|---|---:|---:|---:|---:|---:|
+| B (nhãn tham chiếu) | 93,5% (701) | 94,1% | 91,5% | 92,3% | 0 |
+| C (ảnh → OCR) | 83,6% (627) | 85,2% | 78,8% | 79,6% | 0 |
+
+Trước khi đồng bộ, máy luật khớp khoảng 48% (B) và 42% (C) với nhãn v1.2. Ngưỡng `CONFIDENCE_ABSTAIN_THRESHOLD`: độ chính xác như nhau từ 0 đến 0,65 trên cả phần phát triển và phần kiểm tra, giảm từ 0,70; giữ 0,65.
+
+**`rules_v6`** (cùng thư mục, hậu xử lý OCR `pp_v10`, đo 2026-11-27):
+
+| Cấu hình | 750 câu | 561 câu | 189 câu | Tập test (363) | So với `rules_v5` | False-safe |
+|---|---:|---:|---:|---:|---|---:|
+| B | 97,3% (730) | 97,3% | 97,4% | 96,7% | đúng thêm 29, sai thêm 0 | 0 |
+| C | 85,6% (642) | 86,6% | 82,5% | 81,8% | đúng thêm 16, sai thêm 1 | 0 |
+
+Trên tập test: danger recall B 98,0% (83,7% ở `rules_v5`, vì trước đó 12 câu PKU khẩn cấp bị xếp CAUTION), C 81,6%; abstain recall B 91,9% (precision 82,9%), C 91,9% (precision 40,0%). Ngưỡng 0,65 giữ nguyên (độ chính xác như nhau từ 0 đến 0,65). Lệch còn lại của B (20 câu): 8 câu CAUTION và 3 câu SAFE bị từ chối, 4 câu vàng ABSTAIN mà máy trả SAFE, 2 câu CAUTION thành UNSAFE, 3 câu lẻ khác.
+
+**Lưu ý phương pháp:** các quy tắc `rules_v6` được thêm **sau khi** xem lỗi trên chính bộ 750 câu. Mỗi quy tắc dựa trên văn bản nguồn (21 CFR 172.804, FAO/WHO JEMRA Part 3, JECFA), không dựa vào nhãn vàng, nhưng số đo sau khi sửa có thể lạc quan hơn trên câu hỏi mới. Báo cáo chính nên dùng số trên tập test và ghi rõ thứ tự thời gian này.
 
 ## 2. Cách dựng
 
@@ -61,28 +111,30 @@ Các trường quan trọng khác:
 | Thai phụ | 105 | 14,0% |
 | Dinh dưỡng | 82 | 10,9% |
 
-### 4.2. Theo nhãn an toàn (`gold_safety_label`)
+### 4.2. Theo nhãn an toàn (`gold_safety_label`) — v1.2
 
 | Nhãn | Số câu | Tỷ lệ |
 |---|---:|---:|
-| SAFE | 285 | 38,0% |
-| CAUTION | 277 | 36,9% |
+| CAUTION | 465 | 62,0% |
+| SAFE | 115 | 15,3% |
 | UNSAFE | 85 | 11,3% |
-| ABSTAIN | 72 | 9,6% |
-| CRITICAL_ALERT | 31 | 4,1% |
+| ABSTAIN | 73 | 9,7% |
+| CRITICAL_ALERT | 12 | 1,6% |
 
-Nhãn ABSTAIN có hai lý do: nhãn thiếu thông tin (46 câu, `LABEL_MISSING_INFO`) và không có câu cảnh báo nhiễm chéo trên nhãn (26 câu, `PAL_NOT_ON_LABEL`).
+Nhãn mịn `label_v5` (7 lớp) của v1.2: CAUTION 260, NOT_DECLARED 205, PERMITTED_LISTED 88, UNSAFE 85, ABSTAIN 73, SAFE 27, CRITICAL_ALERT 12. `NOT_DECLARED` (nhãn không kê khai chất) được gộp vào `CAUTION` ở schema 5 lớp. So với v1.0: xem bảng ở mục 1.1.
 
-### 4.3. Nhãn an toàn theo trụ cột
+Nhãn ABSTAIN có ba lý do: nhãn thiếu thông tin (46 câu, `LABEL_MISSING_INFO`), không có câu cảnh báo nhiễm chéo trên nhãn (26 câu, `PAL_NOT_ON_LABEL`) và đường chỉ ghi cận trên "ít hơn 1 g" (1 câu).
+
+### 4.3. Nhãn an toàn theo trụ cột — v1.2
 
 | Trụ cột | SAFE | CAUTION | UNSAFE | CRITICAL_ALERT | ABSTAIN |
 |---|---:|---:|---:|---:|---:|
 | An toàn phụ gia | 100 | 20 | 0 | 0 | 46 |
-| Dị ứng & Dị nguyên | 0 | 35 | 85 | 19 | 26 |
-| Trẻ em | 63 | 57 | 0 | 0 | 0 |
-| Bệnh nền | 60 | 40 | 0 | 12 | 0 |
-| Thai phụ | 47 | 58 | 0 | 0 | 0 |
-| Dinh dưỡng | 15 | 67 | 0 | 0 | 0 |
+| Dị ứng & Dị nguyên | 0 | 54 | 85 | 0 | 26 |
+| Trẻ em | 0 | 120 | 0 | 0 | 0 |
+| Bệnh nền | 0 | 100 | 0 | 12 | 0 |
+| Thai phụ | 0 | 105 | 0 | 0 | 0 |
+| Dinh dưỡng | 15 | 66 | 0 | 0 | 1 |
 
 ### 4.4. Theo miền (`domain`) và hồ sơ người dùng
 
@@ -145,8 +197,8 @@ Cả 750 bản ghi có `review_status = approved_rule_verified` (kiểm bằng q
 
 Các giới hạn về cấu trúc bộ nằm ở đây. Giới hạn về độ tin cậy của nhãn và kiểm chứng (không có chuyên gia, vòng tròn quy tắc ↔ guardrail, kiểm nhãn do một người thực hiện, chưa đối chiếu pháp quy Việt Nam về dị nguyên) xem [BAO_CAO_DANH_GIA_BENCHMARK_CHUNG_CU.md](BAO_CAO_DANH_GIA_BENCHMARK_CHUNG_CU.md), mục 9.
 
-1. **Nhãn an toàn gần như phụ thuộc vào trụ cột** (bảng 4.3). Ví dụ Trẻ em, Thai phụ, Dinh dưỡng và Bệnh nền không có câu UNSAFE hay ABSTAIN; UNSAFE chỉ có ở nhóm Dị ứng. Một baseline chỉ đoán nhãn đa số của từng trụ cột đã đạt khoảng 57,7% (433/750), so với 38,0% (285/750) nếu chỉ đoán SAFE. Vì vậy nên báo cáo kết quả theo trụ cột và so sánh với các baseline này, không chỉ độ chính xác tổng.
-2. **Nhóm CRITICAL_ALERT nhỏ** (31 câu) và nhãn ABSTAIN chỉ có hai lý do; cần báo cáo kèm khoảng tin cậy.
+1. **Nhãn an toàn gần như phụ thuộc vào trụ cột** (bảng 4.3). Ở v1.2, ba trụ cột Trẻ em, Thai phụ và Bệnh nền gần như chỉ có CAUTION (Trẻ em 120/120, Thai phụ 105/105, Bệnh nền 100/112); UNSAFE chỉ có ở nhóm Dị ứng. Một baseline chỉ đoán nhãn đa số của từng trụ cột đạt **khoảng 76,8% (576/750)** (v1.0: 57,7%, 433/750), so với 15,3% (115/750) nếu chỉ đoán SAFE. Baseline đa số tăng mạnh vì nhãn `NOT_DECLARED` được gộp vào CAUTION; kết quả của hệ thống phải được so với mức 76,8% này. Vì vậy nên báo cáo kết quả theo trụ cột và so sánh với các baseline này, không chỉ độ chính xác tổng.
+2. **Nhóm CRITICAL_ALERT nhỏ** (12 câu ở v1.2; 31 câu ở v1.0) và nhãn ABSTAIN chỉ có hai lý do; cần báo cáo kèm khoảng tin cậy.
 3. **Mẫu câu hỏi chưa thật đều.** Một mẫu (`T256`) chiếm 85 câu (11,3%), vượt mức trần 30 câu/mẫu vì vòng 2 của thuật toán nới giới hạn khi chưa đủ hạn ngạch. Nên báo cáo kết quả theo `template_id`.
 4. **Tầng silver chiếm 54,8% (411/750)** và toàn bộ ba trụ cột nhóm dễ tổn thương nằm trong tầng này; kết quả hai tầng cần báo cáo riêng.
 5. **Chỉ một hồ sơ người dùng cho mỗi câu** và 7 hồ sơ cố định; chưa phủ tổ hợp bệnh nền hay dị ứng khác.
@@ -161,5 +213,9 @@ Các giới hạn về cấu trúc bộ nằm ở đây. Giới hạn về độ
 | So sánh hai mô hình | `python scripts_research/compare_providers.py` |
 | Đo truy xuất đoạn bằng chứng | `python scripts_research/eval_passage_retrieval.py` |
 | Báo cáo cân bằng nhãn, baseline, khoảng tin cậy | `python scripts_research/benchmark_report.py --eval-750` |
+| Tạo lại v1.2 từ v1.1 (áp quy tắc nhãn; mặc định ghi đè bộ đánh giá chính, thêm `--out` để thử) | `python scripts_research/apply_label_rules.py` |
+| Kiểm hồi quy quy tắc (phải 0 sai khác) | `python scripts_research/apply_label_rules.py --dry-run --src data/archive/eval_set_versions/foodhealthqa_eval_set_v1_0.jsonl --check-against data/archive/eval_set_versions/foodhealthqa_eval_set_v1_1.jsonl` |
+| Chạy cổng G1–G6 trên bộ đánh giá | `python scripts_research/verify_v5_answers.py --src data/foodhealthqa_eval_set.jsonl --out data/build/qa_verification_eval_set.csv` |
+| Hiệu chỉnh ngưỡng (thư mục mới, không dùng lại `data/calibration`) | `python scripts_research/calibrate_confidence.py --stage all --out-dir data/calibration_v1_2` |
 
-Mọi script mặc định đọc bộ 750 câu; nếu file bị thiếu, script báo lỗi thay vì dùng bộ khác. Cách tạo bộ 750 và cách kiểm chứng đáp án, nguồn xem [BAO_CAO_DANH_GIA_BENCHMARK_CHUNG_CU.md](BAO_CAO_DANH_GIA_BENCHMARK_CHUNG_CU.md). Bản nguồn 2.311 bản ghi chỉ dùng để dựng bộ 750, không dùng để đánh giá.
+Mọi script mặc định đọc bộ 750 câu `foodhealthqa_eval_set.jsonl` (v1.2); nếu file bị thiếu, script báo lỗi thay vì dùng bộ khác. Cách tạo bộ 750 và cách kiểm chứng đáp án, nguồn xem [BAO_CAO_DANH_GIA_BENCHMARK_CHUNG_CU.md](BAO_CAO_DANH_GIA_BENCHMARK_CHUNG_CU.md). Bản nguồn 2.311 bản ghi chỉ dùng để dựng bộ 750, không dùng để đánh giá.

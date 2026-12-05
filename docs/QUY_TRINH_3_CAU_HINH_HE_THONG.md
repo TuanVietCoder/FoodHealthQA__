@@ -513,7 +513,7 @@ Bộ dữ liệu đánh giá chuẩn thức của hệ thống là **`foodhealth
        * Điều kiện không đường (sugars free): $\le 0.5\text{ g}/100\text{ g}$ hoặc $100\text{ ml}$.
      * Quy đổi chính xác khẩu phần phục vụ (serving size) ghi trên nhãn về chuẩn 100g/100ml.
 
-3. **Phân phối Nhãn An toàn & Kiểm soát Bias:**
+3. **Phân phối Nhãn An toàn & Kiểm soát Bias** (số liệu của v1.0; ở v1.2 hiện hành: SAFE 115, CAUTION 465, UNSAFE 85, ABSTAIN 73, CRITICAL_ALERT 12 — xem `MO_TA_BO_DANH_GIA_750_CAU.md` mục 1.1):
    * `SAFE` (An toàn / Được phép): **285 câu** (38.0%).
    * `CAUTION` (Thận trọng / Cảnh báo phụ gia & dị nguyên): **277 câu** (36.9%).
    * `UNSAFE` (Không an toàn - chứa dị nguyên dị ứng): **85 câu** (11.3%).
@@ -782,6 +782,7 @@ Trong quá trình thực thi RAG (ở Cấu hình B và C), mô-đun [`modules/h
 * **Sửa chính tả theo cụm chỉ phủ các tên có trong danh mục** (registry phụ gia, từ khóa dị nguyên, cụm thành phần của ảnh phát triển). Tên khoáng chất/vi chất ít gặp ("kẽm sulphat", "đồng sulphat", "dầu cá") chưa có nên chưa sửa được; cần bổ sung từ một danh mục thành phần chuẩn, không thêm theo từng nhãn.
 * **Nhóm người dùng và nguồn chưa rõ (cập nhật 16/11/2026).** Trẻ dưới 12 tháng có luật phụ gia riêng, trích từ TT24 Phụ lục 2A và Codex GSFA nhóm 13.1, 13.2. Luật này (cùng luật đọc câu giới hạn tuổi trên nhãn và bỏ qua nguồn khoáng/vitamin) chưa đo được độ chính xác vì bộ QA không có câu nào cho nhóm này — chỉ có test; luật chưa đánh giá dinh dưỡng của sản phẩm cho trẻ. Người cao tuổi và phụ nữ cho con bú chỉ có dòng lưu ý. Danh mục TT24 (2019, theo GSFA 2018) và GSFA hiện hành (có dòng thông qua 2026) khác nhau ở một số phụ gia (vd 1412–1414, 1440 có trong TT24 nhóm 13.1.1 nhưng không có trong GSFA 13.1.1); luật coi phụ gia là được phép nếu có trong một trong hai. "Nguồn đủ rõ" mới có một phần: các phương án từ chối khi đoạn bằng chứng không khớp hoặc khi thiếu bảng dinh dưỡng làm sai nhiều câu đang đúng nên không dùng (số đo ở mục 3.4 của `MO_TA_HE_THONG.md`). Cần bổ sung vào bộ QA câu cho trẻ dưới 12 tháng và câu ABSTAIN đúng vì nguồn chưa rõ.
 * **Phép so sánh nhãn cũ/mới** của tầng QA động mới chạy trên mẫu 386 bản ghi lấy từ bản nguồn 2.311 (trước khi chốt bộ 750 câu) và chỉ xét nhãn an toàn.
+* **Đối chiếu dinh dưỡng ước tính (USDA FNDDS) không tin cậy (kiểm tra 30/11/2026).** Khi nhãn không có bảng dinh dưỡng đọc được, `pipeline._match_fndds` chọn "món tương tự" bằng từ khóa trong tên sản phẩm. Trên bộ 750 câu (cấu hình B): 750/750 câu đều được gán một món (84 câu có số liệu thật từ nhãn, 666 câu là ước tính), kể cả khi điểm khớp bằng 0 (trả về món đầu bảng "Milk, NFS"); nhiều món sai rõ (ChocoPie → "Milk, NFS", trà bí đao → "Steak", dầu mè → "Mozzarella … with oil"). Số ước tính không đổi nhãn an toàn (`NUTRITION_ESTIMATE_CHANGES_LABEL = False`) và không được đưa vào prompt như số liệu của sản phẩm, nhưng vẫn (i) làm thêm trích dẫn `CODEX_CXS_1_1985`, `USDA_FDC` vào kết luận ở **254/750 câu** và (ii) xuất hiện trong vết tra cứu của tầng QA động (ngữ cảnh gửi LLM) với câu hỏi về dinh dưỡng. Đã chọn **giữ nguyên trong pipeline** để không phải chạy lại B/C; giao diện chat không hiển thị số ước tính (chỉ hiện số liệu từ bảng dinh dưỡng trên nhãn). Sửa từ khóa (khớp nguyên từ, chỉ xét tên món chính, có ngưỡng) đã thử: bỏ được các ca điểm 0 nhưng vẫn khớp sai nhiều món (bánh xốp → "Ice cream cookie sandwich", mì ly → "Tuna noodle casserole"), nên cần một cách khớp khác chứ không chỉ sửa bảng từ khóa.
 
 **Hướng phát triển**
 
@@ -813,7 +814,7 @@ Hệ thống chỉ có **một bộ đánh giá**: `data/foodhealthqa_eval_set.j
 | :--- | :--- |
 | `LLM_PROVIDER` | `gemini` (mặc định) hoặc `ollama` |
 | `OLLAMA_MODEL`, `OLLAMA_HOST`, `OLLAMA_NUM_CTX`, `OLLAMA_TIMEOUT` | Model Qwen (mặc định `qwen2.5:latest`), địa chỉ, độ dài ngữ cảnh, thời gian chờ |
-| `GEMINI_API_KEYS` | Danh sách khóa Gemini, ngăn bằng dấu phẩy; hoặc dùng tệp `gemini_keys.txt` (mỗi dòng một khóa, mẫu ở `gemini_keys.example.txt`) |
+| `GEMINI_API_KEYS` | Danh sách khóa Gemini trong `.env`, ngăn bằng dấu phẩy |
 | `GEMINI_DAILY_LIMIT_PER_KEY` | Giới hạn chủ động số request mỗi khóa mỗi ngày (tùy chọn) |
 | `PASSAGE_EMBEDDING` | `bge-m3` để bật nhánh dense của truy xuất đoạn (mục 4.6) |
 
@@ -848,11 +849,11 @@ python scripts_research/measure_citation_compliance.py --llm-provider ollama --q
 
 ```powershell
 # OCR mọi ảnh vào bộ đệm chung của cấu hình C (~1,5–4 giờ CPU, chạy tiếp được) → tầng luật B/C → phân tích
-python scripts_research/calibrate_confidence.py --stage all
-# Kết quả: data/calibration/calibration_report.json — độ tin cậy OCR ↔ lỗi OCR, liên kết INS, ngưỡng chọn trên
+.\venv\Scripts\python.exe scripts_research/calibrate_confidence.py --stage all --out-dir data/calibration_v1_2
+# Kết quả: data/calibration_v1_2/calibration_report.json — độ tin cậy OCR ↔ lỗi OCR, liên kết INS, ngưỡng chọn trên
 # phần "phát triển" (chia theo ảnh) và kết quả trên phần "kiểm tra". Cập nhật CONFIDENCE_ABSTAIN_THRESHOLD nếu cần.
 ```
-Không chạy song song với `generate_predictions.py` (cùng ghi `data/ocr_cache_config_c.json`).
+Không chạy song song với `generate_predictions.py` (cùng ghi `data/ocr_cache_config_c.json`). Bộ đánh giá đang là v1.2: không dùng thư mục mặc định `data/calibration` (lưu nhãn chuẩn v1.0). Mỗi lần sửa máy luật thì nâng `RULES_VERSION` trong `calibrate_confidence.py`; các dòng của phiên bản cũ được giữ trong `rule_runs.jsonl` nhưng bị bỏ qua khi phân tích. Kết quả gần nhất và các phiên bản luật: [MO_TA_BO_DANH_GIA_750_CAU.md](MO_TA_BO_DANH_GIA_750_CAU.md) mục 1.2.
 
 ### 11.2c. Sau khi có dự đoán A/B/C
 
@@ -877,7 +878,7 @@ python scripts_research/analyze_cases.py                        # hallucination 
 * **Tách kết quả theo mô hình:** mặc định ghi vào `data/runs/<provider>/` (`predictions_config_a|b|c.jsonl`, `run_log.jsonl`), nên Gemini và Ollama không đè lên nhau. Mỗi dự đoán lưu `llm_provider` và `llm_model` thực sự đã trả lời (Gemini dùng chuỗi model dự phòng nên một lần chạy có thể trộn nhiều model).
 * **Tiếp tục (`--resume`):** giữ các bản ghi tốt, **chạy lại** bản ghi lỗi hoặc rỗng (trước đây bị coi là đã xong), loại bản ghi trùng. Không có `--resume` mà tệp đã có dữ liệu thì script dừng, tránh ghi đè.
 * **Dừng sạch khi hết hạn mức:** hết hạn mức Gemini ở mọi khóa, hoặc không kết nối được Ollama, làm script dừng và in hướng dẫn chạy tiếp; không ghi hàng loạt bản ghi lỗi.
-* **Danh sách khóa Gemini:** dùng lần lượt từng khóa cho đến khi khóa đó báo hết hạn mức ngày (mã 429 loại *PerDay*), rồi chuyển khóa kế; giới hạn theo phút thì chờ và thử lại. Bộ đếm theo ngày chỉ lưu dấu băm của khóa (`data/runs/gemini_key_usage.json`), không lưu khóa. `gemini_keys.txt` đã nằm trong `.gitignore`.
+* **Danh sách khóa Gemini:** dùng lần lượt từng khóa cho đến khi khóa đó báo hết hạn mức ngày (mã 429 loại *PerDay*), rồi chuyển khóa kế; giới hạn theo phút thì chờ và thử lại. Bộ đếm theo ngày chỉ lưu dấu băm của khóa (`data/runs/gemini_key_usage.json`), không lưu khóa. Khóa chỉ đặt trong `.env` (đã nằm trong `.gitignore`).
 * **Thứ tự chạy `--order record` (mặc định):** mỗi câu chạy lần lượt A, B, C, nên ba cấu hình tiến cùng nhau khi hạn mức giới hạn; `--order config` chạy hết A rồi tới B, C. `--max-new N` giới hạn số dự đoán mới mỗi lần chạy.
 * **Lưu ý hạn mức:** hạn mức Gemini tính theo project Google Cloud; các khóa cùng project dùng chung hạn mức.
 

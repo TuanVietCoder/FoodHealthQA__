@@ -24,6 +24,12 @@ class ErrorClassificationTests(unittest.TestCase):
         self.assertEqual(llm_keys.classify_error(other), "other")
         self.assertAlmostEqual(llm_keys.retry_delay_seconds(rate), 13.5)
 
+    def test_dead_key_errors_are_auth(self):
+        for msg in ("401 UNAUTHENTICATED. The bound service account is deleted or disabled. ACCOUNT_STATE_INVALID",
+                    "400 INVALID_ARGUMENT API key not valid. Please pass a valid API key. API_KEY_INVALID",
+                    "403 PERMISSION_DENIED"):
+            self.assertEqual(llm_keys.classify_error(Exception(msg)), "auth", msg)
+
 
 class KeyLoadingAndPoolTests(unittest.TestCase):
     def setUp(self):
@@ -41,13 +47,31 @@ class KeyLoadingAndPoolTests(unittest.TestCase):
         os.environ.update(self._env)
 
     def test_load_keys_merges_sources_without_duplicates(self):
-        keys_file = Path(self.tmp.name) / "keys.txt"
-        keys_file.write_text("# comment\nkeyB  # trailing\n\nkeyC\nkeyA\n", encoding="utf-8")
-        os.environ["GEMINI_API_KEYS"] = "keyA, keyB;keyX"
+        # chỉ đọc từ biến môi trường / .env (file gemini_keys.txt không còn được đọc)
+        os.environ["GEMINI_API_KEYS"] = "keyA, keyB;keyX\nkeyB"
         os.environ["GEMINI_API_KEY"] = "keyC"
+        os.environ["GOOGLE_API_KEY"] = "keyA"
         with mock.patch.dict(sys.modules, {"dotenv": None}):
-            keys = llm_keys.load_keys(keys_file)
+            keys = llm_keys.load_keys()
         self.assertEqual(keys, ["keyA", "keyB", "keyX", "keyC"])
+
+    def test_keys_file_is_not_read(self):
+        # một file gemini_keys.txt còn sót ở thư mục gốc không được đọc nữa
+        os.environ.pop("GEMINI_API_KEY", None)
+        os.environ.pop("GOOGLE_API_KEY", None)
+        os.environ["GEMINI_API_KEYS"] = "envKey"
+        root = Path(self.tmp.name)
+        (root / "gemini_keys.txt").write_text("fileKey\n", encoding="utf-8")
+        with mock.patch.object(llm_keys, "_ROOT", root), mock.patch.dict(sys.modules, {"dotenv": None}):
+            self.assertEqual(llm_keys.load_keys(), ["envKey"])
+
+    def test_comma_list_in_singular_variable_is_split(self):
+        # .env ghi nhầm "GEMINI_API_KEY=k1,k2": phải ra hai khóa, không gửi cả chuỗi như một khóa (401)
+        os.environ.pop("GEMINI_API_KEYS", None)
+        os.environ["GEMINI_API_KEY"] = "k1, k2,k3"
+        with mock.patch.dict(sys.modules, {"dotenv": None}):
+            keys = llm_keys.load_keys()
+        self.assertEqual(keys, ["k1", "k2", "k3"])
 
     def test_pool_is_sticky_and_skips_exhausted(self):
         pool = llm_keys.KeyPool(["k1", "k2"], usage_file=Path(self.tmp.name) / "u.json")
@@ -128,6 +152,22 @@ class GeminiRotationTests(unittest.TestCase):
             with self.assertRaises(llm_keys.LLMQuotaExhausted):
                 pipeline._call_gemini_with_fallback("p")
 
+    def test_dead_key_is_dropped_and_same_question_retried_with_next_key(self):
+        calls = []
+
+        def behaviour(key, model):
+            calls.append((key, model))
+            if key == "k1":
+                raise Exception("401 UNAUTHENTICATED. ACCOUNT_STATE_INVALID")
+            return "Câu trả lời hợp lệ từ khóa thứ hai. SAFETY_LABEL: SAFE"
+
+        self._install_pool(["k1", "k2"])
+        with mock.patch.dict(sys.modules, _fake_genai(behaviour)):
+            out = pipeline._call_gemini_with_fallback("p")
+        self.assertIn("khóa thứ hai", out)
+        self.assertEqual([c for c in calls if c[0] == "k1"], calls[:1])  # khóa hỏng chỉ bị gọi một lần, không thử mọi model
+        self.assertEqual(llm_keys.get_pool().acquire(), "k2")
+
     def test_non_quota_error_does_not_burn_other_keys(self):
         calls = []
 
@@ -136,7 +176,8 @@ class GeminiRotationTests(unittest.TestCase):
             raise Exception("503 UNAVAILABLE overloaded")
 
         self._install_pool(["k1", "k2"])
-        with mock.patch.dict(sys.modules, _fake_genai(behaviour)):
+        # 503 giờ được thử lại cùng model theo GEMINI_UNAVAILABLE_BACKOFF: vá sleep để test không phải chờ thật
+        with mock.patch.dict(sys.modules, _fake_genai(behaviour)), mock.patch.object(pipeline.time, "sleep"):
             self.assertIsNone(pipeline._call_gemini_with_fallback("p"))
         self.assertEqual(set(calls), {"k1"})
 

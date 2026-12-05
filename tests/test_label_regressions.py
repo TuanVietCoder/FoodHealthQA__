@@ -29,6 +29,14 @@ class IngredientParsingTests(unittest.TestCase):
         self.assertEqual(items[-1], "Hương liệu tổng hợp")
         self.assertFalse(any("muỗng" in i for i in items))
 
+    def test_stops_at_manufacturer_commitment(self):
+        # nhãn dầu ăn VIO (OCR một dòng liền): câu cam kết "Không sử dụng chất bảo quản" không được thành cụm chất bảo quản
+        text = ("Thành phần: Dầu mè nguyên chất tinh luyện, DHA, vitamin A palmitat, vitamin D. "
+                "CAM KẾT CỦA TƯỜNG AN: Không sử dụng chất bảo quản Không Cholesterol và a-xít béo cấu hình Trans")
+        ms = parse_ingredients_from_ocr(text)
+        self.assertEqual([m["raw_mention"] for m in ms][-1], "vitamin D")
+        self.assertFalse(any(m["category"] == "preservative" for m in ms))
+
     def test_preservative_class_is_not_a_section_stop(self):
         items = [m["raw_mention"] for m in parse_ingredients_from_ocr("Thành phần: đường, chất bảo quản (211), muối")]
         self.assertEqual(items, ["đường", "chất bảo quản (211)", "muối"])

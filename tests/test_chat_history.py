@@ -29,7 +29,7 @@ def sample_chat():
 
 
 def sample_ctx():
-    return {"image": FakeImage(), "annotated_images": {1: FakeImage()}, "ocr_result": {"full_text": "Thành phần: INS 211", "lines": []},
+    return {"image": FakeImage(), "annotated_images": {1: b"\xff\xd8annotated-jpeg"}, "ocr_result": {"full_text": "Thành phần: INS 211", "lines": []},
             "mentions": [{"raw_mention": "INS 211"}], "profile": {"conditions": ["hypertension"], "declared": True},
             "linked_cache": (1, [{"raw_mention": "INS 211"}]), "image_no": 1, "display_name": "Bánh quy"}
 
@@ -56,7 +56,8 @@ class ChatHistoryTests(unittest.TestCase):
         self.assertEqual(ctx["profile"]["conditions"], ["hypertension"])
         self.assertEqual(ctx["linked_cache"][0], 1)                                  # còn dùng được như cache[0]/cache[1]
         self.assertNotIn("image", ctx)                                               # ảnh PIL gốc không lưu
-        self.assertNotIn("annotated_images", ctx)
+        # ảnh khung OCR (JPEG bytes) được lưu, khóa số thứ tự ảnh trở lại là số → mở lịch sử vẫn xem được vùng chữ OCR
+        self.assertEqual(ctx["annotated_images"], {1: b"\xff\xd8annotated-jpeg"})
 
     def test_listing_is_newest_first_with_title_and_message_count(self):
         a, b = "20261124-100000-aaaaaa", "20261124-110000-bbbbbb"

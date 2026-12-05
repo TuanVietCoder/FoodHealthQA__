@@ -74,7 +74,11 @@
         "category_vi"
       ],
       "role": "primary_evaluation",
-      "derived_from": "v5 (qa_benchmark.jsonl)"
+      "derived_from": "v5 (qa_benchmark.jsonl)",
+      "eval_set_version": "v1.2",
+      "label_provenance": "foodhealthqa_eval_set_provenance.csv",
+      "archived_versions": "archive/eval_set_versions/ (v1.0, v1.1)",
+      "version_note": "v1.2 = v1.0 + 153 câu rà soát tay + 49 câu theo quy tắc/quyết định tác giả; xem docs/MO_TA_BO_DANH_GIA_750_CAU.md mục 1.1"
     }
   },
   "primary_evaluation_set": "foodhealthqa_eval_set"

@@ -76,7 +76,36 @@ class InsufficiencyTests(unittest.TestCase):
         self.assertIn("OCR", text)
         self.assertIn("Không nhận diện được phụ gia", text)
         self.assertIn("đoạn bằng chứng", text)
-        self.assertIn("0.65", text)
+        self.assertIn("0,65", text)
+
+    def test_reasons_name_the_unlinked_phrase_and_the_score_formula(self):
+        # nhãn dầu VIO: câu cam kết "Không sử dụng chất bảo quản" bị tách thành cụm chất bảo quản → 0/1 liên kết
+        evaluation = {"s_perception": 0.86, "s_total": 0.43, "s_retrieval": 0.0,
+                      "s_retrieval_basis": "0/1 cụm phụ gia liên kết được với cơ sở tri thức",
+                      "abstention_reasons": ["Độ tin cậy OCR hoặc độ phù hợp truy xuất dưới ngưỡng an toàn (S_total < 0.65).",
+                                             "Hệ thống không tìm thấy đủ thực thể trong KB (1/1 khai báo phụ gia không khớp)."]}
+        linked = [{"raw_mention": "Không sử dụng chất bảo quản", "category": "preservative", "matched_entity": None}]
+        reasons = evidence.insufficiency_reasons(evaluation, {"full_text": "x"}, linked, PASSAGES, None)
+        text = " ".join(reasons)
+        self.assertIn("“Không sử dụng chất bảo quản”", text)
+        self.assertIn("câu cam kết", text)
+        self.assertIn("½ × đọc nhãn 0,86 + ½ × liên kết phụ gia 0,00", text)
+        self.assertNotIn("S_total <", text)            # câu chung chung của bộ luật không lặp lại
+        self.assertNotIn("không tìm thấy đủ thực thể", text)
+
+    def test_advice_matches_the_cause(self):
+        # ảnh rõ (OCR 0.86), lỗi do câu cam kết bị tách thành chất bảo quản → không được khuyên chụp lại ảnh
+        clear = evidence.insufficiency_items(
+            {"s_perception": 0.86, "s_total": 0.43, "s_retrieval": 0.0}, {"full_text": "x"},
+            [{"raw_mention": "Không sử dụng chất bảo quản", "category": "preservative", "matched_entity": None}],
+            [], None)
+        self.assertFalse(any("Chụp lại" in it["advice"] for it in clear))
+        self.assertIn("không phải do ảnh", next(it for it in clear if it["kind"] == "score_low")["advice"])
+        # ảnh mờ → chỉ lý do về ảnh mới khuyên chụp lại; lý do "không có phụ gia" quy về ảnh, không nói "nhãn không dùng phụ gia"
+        blurry = evidence.insufficiency_items({"s_perception": 0.4, "s_total": 0.4}, {"full_text": "chữ mờ"}, [],
+                                              PASSAGES, None)
+        self.assertIn("Chụp lại", next(it for it in blurry if it["kind"] == "ocr_low")["advice"])
+        self.assertNotIn("không dùng phụ gia", next(it for it in blurry if it["kind"] == "no_additive")["advice"])
 
     def test_empty_ocr_text(self):
         reasons = evidence.insufficiency_reasons({"s_perception": 0.0, "s_total": 0.0}, {"full_text": ""}, [], PASSAGES, None)
@@ -162,6 +191,18 @@ class BottomLineTests(unittest.TestCase):
         rows = self.ROWS + [{"status": "unlinked", "raw": "INS 33O"}]
         self.assertIn("1 cụm chữ máy chưa nhận diện được", self.bl({"status": "SCREENED_NO_ALERT"}, rows=rows))
         self.assertIn("chưa chắc chắn", self.bl({"status": "SCREENED_NO_ALERT"}, rows=[]))
+
+    def test_safe_mentions_undeclared_label_allergens(self):
+        # nhãn có cá, mè mà hồ sơ chưa khai dị ứng: "Tóm lại" không được nói "chưa thấy gì cần tránh" trái với mục Lưu ý
+        none_read = evidence.build_bottom_line({"status": "SCREENED_NO_ALERT"}, [], "1 tuổi", True,
+                                               label_allergens="cá và mè")
+        self.assertIn("chưa thấy phụ gia nào cần tránh", none_read)
+        self.assertNotIn("chưa thấy gì cần tránh", none_read)
+        self.assertIn("Nhãn có cá và mè", none_read)
+        some_read = evidence.build_bottom_line({"status": "SCREENED_NO_ALERT"}, self.ROWS, "1 tuổi", True,
+                                               label_allergens="cá và mè")
+        self.assertIn("Nhãn có cá và mè", some_read)
+        self.assertNotIn("Nhãn có", self.bl({"status": "SCREENED_NO_ALERT"}))
 
     def test_condition_without_data_never_sounds_like_a_pass(self):
         ev = {"status": "SCREENED_NO_ALERT", "population_notes": [

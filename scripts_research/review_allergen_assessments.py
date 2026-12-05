@@ -66,6 +66,8 @@ RULES = {
     # chất có tên trong danh mục
     "INS 220": (L, ["sulfit"], SULPHITE, ["codex_sulphite", "eu_sulphite"]),
     "INS 221": (L, ["sulfit"], SULPHITE, ["codex_sulphite", "eu_sulphite"]),
+    "INS 222": (L, ["sulfit"], SULPHITE, ["codex_sulphite", "eu_sulphite"]),
+    "INS 223": (L, ["sulfit"], SULPHITE, ["codex_sulphite", "eu_sulphite"]),
     # phụ thuộc nguồn hoặc lượng tồn dư
     "INS 150d": (B, ["sulfit"], "Caramel nhóm IV sản xuất có hợp chất sulfit; phải khai báo khi lượng sulfit tồn dư trong thực phẩm đạt "
                                "ngưỡng của danh mục. " + SULPHITE + " Không xác định được từ mã phụ gia, cần số liệu của sản phẩm.",
@@ -83,23 +85,23 @@ RULES = {
 }
 for code in ("INS 1400", "INS 1412", "INS 1414", "INS 1420", "INS 1422", "INS 1440", "INS 1442"):
     RULES[code] = (B, ["gluten (lúa mì)"], STARCH, ["codex_cereals", "eu_cereals"])
-for code in ("INS 422", "INS 475", "INS 491", "INS 492"):
+for code in ("INS 422", "INS 435", "INS 475", "INS 491", "INS 492"):
     RULES[code] = (A, [], SOY_EXEMPT + " Nguồn dầu khác (cọ, hướng dương...) không thuộc danh mục.", ["eu_soy", "eu_footnote"])
 for code in ("INS 420(i)", "INS 420(ii)", "INS 575", "INS 150a", "INS 150c"):
     RULES[code] = (A, [], GLUCOSE, ["eu_cereals", "eu_footnote"])
 IDENTITY_NOTES = {
     "INS 451(i)": "Muối phosphat vô cơ.", "INS 450(i)": "Muối phosphat vô cơ.", "INS 450(iii)": "Muối phosphat vô cơ.",
     "INS 452(i)": "Muối phosphat vô cơ.", "INS 338": "Acid vô cơ.", "INS 339(i)": "Muối phosphat vô cơ.", "INS 341(i)": "Muối phosphat vô cơ.",
-    "INS 170(i)": "Khoáng chất vô cơ.", "INS 508": "Muối vô cơ.", "INS 500(i)": "Muối vô cơ.", "INS 500(ii)": "Muối vô cơ.",
-    "INS 503(ii)": "Muối vô cơ.", "INS 551": "Khoáng chất vô cơ (silic dioxit).", "INS 171": "Khoáng chất vô cơ (titan dioxit).",
+    "INS 170(i)": "Khoáng chất vô cơ.", "INS 508": "Muối vô cơ.", "INS 509": "Muối vô cơ.", "INS 500(i)": "Muối vô cơ.", "INS 500(ii)": "Muối vô cơ.",
+    "INS 503(ii)": "Muối vô cơ.", "INS 524": "Kiềm vô cơ (natri hydroxit).", "INS 551": "Khoáng chất vô cơ (silic dioxit).", "INS 171": "Khoáng chất vô cơ (titan dioxit).",
     "INS 250": "Muối vô cơ.", "INS 251": "Muối vô cơ.",
     "INS 319": "Chất tổng hợp hóa học.", "INS 320": "Chất tổng hợp hóa học.", "INS 321": "Chất tổng hợp hóa học.",
     "INS 1520": "Chất tổng hợp hóa học.", "INS 316": "Hợp chất xác định về hóa học.", "INS 296": "Acid malic dạng DL (tổng hợp).",
-    "INS 260": "Acid acetic.", "INS 262(i)": "Muối của acid acetic.", "INS 270": "Acid lactic: tên 'lactic' không có nghĩa là làm từ sữa.",
-    "INS 327": "Muối của acid lactic.", "INS 330": "Acid citric.", "INS 331(iii)": "Muối của acid citric.", "INS 300": "Acid ascorbic.",
+    "INS 260": "Acid acetic.", "INS 262(i)": "Muối của acid acetic.", "INS 263": "Muối của acid acetic.", "INS 270": "Acid lactic: tên 'lactic' không có nghĩa là làm từ sữa.",
+    "INS 325": "Muối của acid lactic.", "INS 326": "Muối của acid lactic.", "INS 327": "Muối của acid lactic.", "INS 330": "Acid citric.", "INS 331(iii)": "Muối của acid citric.", "INS 334": "Acid tartaric.", "INS 300": "Acid ascorbic.", "INS 301": "Muối của acid ascorbic.",
     "INS 211": "Muối của acid benzoic.", "INS 202": "Muối của acid sorbic.",
     "INS 102": "Phẩm màu tổng hợp.", "INS 104": "Phẩm màu tổng hợp.", "INS 110": "Phẩm màu tổng hợp.", "INS 122": "Phẩm màu tổng hợp.",
-    "INS 124": "Phẩm màu tổng hợp.", "INS 129": "Phẩm màu tổng hợp.", "INS 133": "Phẩm màu tổng hợp.",
+    "INS 124": "Phẩm màu tổng hợp.", "INS 127": "Phẩm màu tổng hợp.", "INS 129": "Phẩm màu tổng hợp.", "INS 133": "Phẩm màu tổng hợp.",
     "INS 950": "Chất tạo ngọt tổng hợp.", "INS 955": "Chất tạo ngọt tổng hợp.", "INS 961": "Chất tạo ngọt tổng hợp.",
     "INS 951": "Chất tạo ngọt tổng hợp. Không phải dị nguyên, nhưng EU yêu cầu ghi 'chứa nguồn phenylalanin' (Phụ lục III, xem trích dẫn) "
                "— đây là yêu cầu cho người phenylketon niệu, không phải ghi nhãn dị nguyên.",

@@ -298,6 +298,19 @@ class TestEvaluateConfig(unittest.TestCase):
         self.assertIn("d2", result["per_domain"])
         self.assertEqual(result["per_domain"]["d1"]["count"], 1)
 
+    def test_per_category_groups_by_pillar(self):
+        # 6 trụ cột (category_key) được gom riêng, độc lập với domain; thiếu khóa → "unknown"
+        refs, preds = self._make_data()
+        refs[0]["category_key"] = "allergens"
+        refs[1]["category_key"] = "allergens"
+        result = evaluate_config(refs, preds, "test")
+        self.assertEqual(set(result["per_category"]), {"allergens"})
+        self.assertEqual(result["per_category"]["allergens"]["count"], 2)
+        self.assertEqual(result["per_category"]["allergens"]["safety_accuracy"],
+                         result["overall"]["safety_accuracy"])
+        del refs[0]["category_key"]
+        self.assertIn("unknown", evaluate_config(refs, preds, "test")["per_category"])
+
 
 class TestFormatResultsTable(unittest.TestCase):
     def test_empty(self):

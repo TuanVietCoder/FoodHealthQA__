@@ -18,7 +18,13 @@ Chỉ dùng tín hiệu đo được — không gán điểm:
    - critical_missed: nhãn chuẩn CRITICAL_ALERT (luật mức cao, cần xác minh với chuyên gia) mà hệ thống không gắn CRITICAL_ALERT.
    Lưu ý: bộ QA KHÔNG có nhãn chuẩn "cần chuyên gia", nên nhóm 3 là đối chiếu với luật và nhãn an toàn, không phải độ chính xác.
 
-  python scripts_research/analyze_cases.py [--run-dir data] [--configs A B C]
+Kết quả giám khảo: mặc định lấy data/analysis/faithfulness/<tên lần chạy>/<giám khảo>_fullctx/faithfulness_judgments.jsonl
+(bản chấm có ĐỦ ngữ cảnh mô hình đã đọc; thư mục không có _fullctx là bản cũ thiếu ngữ cảnh, không dùng). Giám khảo chỉ chấm
+mẫu (vd 200 câu) → nhóm judge_* chỉ tính trên các câu đã chấm, ghi rõ số câu/nhận định đã chấm; khi đã có giám khảo thì
+KHÔNG dùng sàng lọc trùng từ cho các câu ngoài mẫu (tránh trộn hai cách đo trong một bảng).
+Số đếm: counts = số CÂU TRẢ LỜI có ít nhất một ca thuộc nhóm; claim_counts = số NHẬN ĐỊNH (chỉ nhóm judge_*).
+
+  python scripts_research/analyze_cases.py --run-dir data/runs/gemini_v1_2_p2 [--configs A B C] [--judgments …]
 Đầu ra: data/analysis/case_analysis.json + data/analysis/cases_<nhóm>.csv
 """
 
@@ -75,21 +81,36 @@ def clip(text, n=300):
     return text if len(text) <= n else text[:n] + "…"
 
 
+def find_judgments(run_dir):
+    """Tệp chấm faithfulness có đủ ngữ cảnh của lần chạy này (thư mục <giám khảo>_fullctx), hoặc None."""
+    found = sorted((OUT_DIR / "faithfulness" / Path(run_dir).name).glob("*_fullctx/faithfulness_judgments.jsonl"))
+    return found[0] if found else None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--run-dir", default=str(DATA_DIR))
+    ap.add_argument("--run-dir", default=str(DATA_DIR / "runs" / "gemini_v1_2_p2"))
     ap.add_argument("--benchmark", default=str(DATA_DIR / "foodhealthqa_eval_set.jsonl"))
     ap.add_argument("--configs", nargs="+", default=["A", "B", "C"], choices=["A", "B", "C"])
+    ap.add_argument("--judgments", default=None,
+                    help="tệp faithfulness_judgments.jsonl; mặc định tự tìm bản _fullctx của lần chạy")
     args = ap.parse_args()
 
+    if not list(Path(args.run_dir).glob("predictions_config_*.jsonl")):
+        sys.exit(f"Không thấy predictions_config_*.jsonl trong {args.run_dir}")
     refs = {r["id"]: r for r in load_jsonl(args.benchmark)}
+    judgments_path = Path(args.judgments) if args.judgments else find_judgments(args.run_dir)
     judgments = {}
-    for j in load_jsonl(OUT_DIR / "faithfulness_judgments.jsonl"):
-        if j.get("status") == "ok":
+    for j in load_jsonl(judgments_path) if judgments_path else []:
+        if j.get("status") == "ok":            # tệp có cả lượt thử lỗi; giữ lượt chấm thành công (lượt sau ghi đè)
             judgments[(j["id"], j["config"])] = j
+    judge_models = sorted({j.get("judge_model", "") for j in judgments.values()} - {""})
     cases = defaultdict(list)
-    counts = defaultdict(Counter)
+    counts = defaultdict(Counter)          # số câu trả lời có ca thuộc nhóm
+    claim_counts = defaultdict(Counter)    # số nhận định (nhóm judge_*)
     answered = Counter()
+    judged = Counter()
+    claims_judged = Counter()
 
     for cfg in args.configs:
         for p in load_jsonl(Path(args.run_dir) / f"predictions_config_{cfg.lower()}.jsonl"):
@@ -103,9 +124,15 @@ def main():
                     "gold_label": ref.get("gold_safety_label"), "predicted_label": p.get("safety_label"),
                     "answer_excerpt": clip(answer)}
 
+            seen_groups = set()
+
             def add(group, reason, **extra):
                 cases[group].append(dict(base, reason=reason, **extra))
-                counts[cfg][group] += 1
+                if group not in seen_groups:       # đếm mỗi câu trả lời một lần cho mỗi nhóm
+                    seen_groups.add(group)
+                    counts[cfg][group] += 1
+                if group.startswith("judge_"):
+                    claim_counts[cfg][group] += 1
 
             # 1. hallucination
             gold_sources = {canonicalize_citation(s.strip()) for s in str(ref.get("source_citations") or "").split(",") if s.strip()}
@@ -122,12 +149,14 @@ def main():
                     + ", ".join(sorted(invented)))
             j = judgments.get((p["id"], cfg))
             if j:
+                judged[cfg] += 1
+                claims_judged[cfg] += len(j.get("claims") or [])
                 for c in j["claims"]:
                     if c["label"] == "CONTRADICTED":
                         add("judge_contradicted", "giám khảo: trái bằng chứng", claim=c["text"], quote=c.get("quote", ""))
                     elif c["label"] == "NOT_ENOUGH_INFO":
                         add("judge_not_enough_info", "giám khảo: bằng chứng không nói tới", claim=c["text"])
-            else:
+            elif not judgments:                    # chỉ sàng lọc trùng từ khi CHƯA có giám khảo nào
                 evidence = prediction_evidence(p, ref)
                 g = _heuristic_groundedness(answer, evidence) if evidence else None
                 if g is not None and g < LEXICAL_SCREEN:
@@ -148,16 +177,30 @@ def main():
             if gold == "CRITICAL_ALERT" and pred != "CRITICAL_ALERT":
                 add("critical_missed", f"nhãn chuẩn CRITICAL_ALERT, hệ thống trả {pred}")
 
+    def rate(cfg, group, n):
+        # nhóm judge_*: trên số câu đã chấm; nhóm khác: trên mọi câu có câu trả lời
+        denom = judged[cfg] if group.startswith("judge_") else answered[cfg]
+        return n / denom if denom else None
+
     report = {
+        "run_dir": str(args.run_dir),
         "answers_analyzed": dict(answered),
         "faithfulness_judge_available": bool(judgments),
+        "judgments_file": str(judgments_path) if judgments else None,
+        "judge_models": judge_models,
+        "answers_judged": dict(judged),
+        "claims_judged": dict(claims_judged),
         "counts": {cfg: dict(c) for cfg, c in counts.items()},
-        "rates": {cfg: {g: n / answered[cfg] for g, n in c.items()} for cfg, c in counts.items() if answered[cfg]},
-        "note": "Nhóm 'cần chuyên gia' đối chiếu với luật vượt phạm vi và nhãn an toàn; bộ QA không có nhãn chuẩn "
+        "claim_counts": {cfg: dict(c) for cfg, c in claim_counts.items()},
+        "rates": {cfg: {g: rate(cfg, g, n) for g, n in c.items()} for cfg, c in counts.items()},
+        "note": "Số đếm là số câu trả lời có ít nhất một ca. Nhóm judge_* chỉ tính trên mẫu giám khảo đã chấm. "
+                "Nhóm 'cần chuyên gia' đối chiếu với luật vượt phạm vi và nhãn an toàn; bộ QA không có nhãn chuẩn "
                 "'cần chuyên gia'. 'low_lexical_grounding' chỉ là sàng lọc theo trùng từ, không phải kết luận.",
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "case_analysis.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    for old in OUT_DIR.glob("cases_*.csv"):     # xóa danh sách ca của lần phân tích trước (nhóm nay có thể bằng 0)
+        old.unlink()
     for group, rows in cases.items():
         fields = list(dict.fromkeys(k for r in rows for k in r))
         with open(OUT_DIR / f"cases_{group}.csv", "w", encoding="utf-8-sig", newline="") as f:

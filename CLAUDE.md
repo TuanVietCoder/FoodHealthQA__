@@ -40,10 +40,11 @@ python scripts_research\ocr_regression.py --worst 10
   - Retrieval and QA: `dynamic_qa` (the question decides what to look up and records the trace), `passage_retriever`/`hybrid_retriever`/`ollama_embedder` (BM25+TF-IDF, optional bge-m3 dense).
   - Safety and verification: `abstention`, `constraint_model`, `evidence`, `nli_verifier`, `infant_rules`.
   - Evaluation: `evaluation`, `benchmark`, `ablation`, `compare_runner`.
-- **Abstention**: `CONFIDENCE_ABSTAIN_THRESHOLD` (currently 0.65) is calibrated by `calibrate_confidence.py`. A question naming an additive code that is absent from both the KB and the label is refused rather than guessed.
+- **Rule engine follows the v1.2 label semantics**: "not declared on the label" gives status `NOT_DECLARED` (safety label `CAUTION`, never `SAFE`; `modules/label_absence.py` + `knowledge_base/label_absence_families.json`); a precautionary "may contain" (PAL) statement gives `CAUTION`, not `UNSAFE`; PKU + aspartame on the label gives `CRITICAL_ALERT`. Bump `RULES_VERSION` in `calibrate_confidence.py` whenever the engine changes. History and measured agreement: `docs/MO_TA_BO_DANH_GIA_750_CAU.md` section 1.2.
+- **Abstention**: `CONFIDENCE_ABSTAIN_THRESHOLD` (0.65) applies to S_total = 0.5·S_perception + 0.5·S_retrieval (design weights, not fitted) and only when the label has no alert. It is a kept legacy value, not a calibrated choice: `calibrate_confidence.py` selects 0.0 (no threshold) for both B and C on v1.2, and 0.0–0.65 give identical results on all 750 questions; real abstentions come from the KB-coverage and unknown-code rules. Don't describe 0.65 as "calibrated". S_perception (VietOCR's mean self-reported probability) correlates only weakly with real OCR errors (`scripts_research/ocr_confidence_correlation.py`: Spearman −0.27 vs token miss, 376 images). The UI's `OCR_LOW_CONFIDENCE = 0.80` hint is display-only and based on that measurement. A question naming an additive code that is absent from both the KB and the label is refused rather than guessed.
 - **Knowledge base**: `knowledge_base/*.json` (additive registry, standards, allergen groups, OCR lexicon). `knowledge_base/sources/` holds raw PDFs, derived data, and `catalog/source_citation_catalog.json` (the citation keys such as `[VN_TT24_2019]`).
 - **Data** (`data/`):
-  - The only evaluation set is `foodhealthqa_eval_set.jsonl` (750 Q&A, 376 images); every script defaults to it and errors if it is missing.
+  - The only evaluation set is `foodhealthqa_eval_set.jsonl` (750 Q&A, 376 images), currently **v1.2**; every script defaults to it and errors if it is missing. v1.0 and v1.1 are in `data/archive/eval_set_versions/`; per-record label provenance is in `foodhealthqa_eval_set_provenance.csv`. Labels were revised by `scripts_research/apply_label_rules.py` (rules from a 153-record hand audit); history in `docs/MO_TA_BO_DANH_GIA_750_CAU.md` section 1.1. Metrics computed before v1.1 are stale and must be rerun.
   - `qa_benchmark.jsonl` (2,311) is the source for building the 750 set; never score or demo against it.
   - The benchmark is silver/rule-verified, with no expert validation (`expert_validated=false`). Don't claim gold-standard performance.
   - `data/runs/`, `data/cache/`, and predictions are regenerable outputs.
@@ -52,10 +53,11 @@ python scripts_research\ocr_regression.py --worst 10
 
 ## Configuration
 
-Env/`.env`: `LLM_PROVIDER` (`gemini` default | `ollama`, model via `OLLAMA_MODEL`), `GEMINI_API_KEYS` or `gemini_keys.txt` (template `gemini_keys.example.txt`), `PASSAGE_EMBEDDING=bge-m3` (needs `ollama pull bge-m3`; otherwise BM25+TF-IDF).
+Env/`.env`: `LLM_PROVIDER` (`gemini` default | `ollama`, model via `OLLAMA_MODEL`), `GEMINI_API_KEYS` (keys are read only from env/`.env`; `gemini_keys.txt` is no longer read), `PASSAGE_EMBEDDING=bge-m3` (needs `ollama pull bge-m3`; otherwise BM25+TF-IDF).
 
 ## Conventions
 
 - Reported metrics must be measured from data or be an explicitly documented rule. Otherwise mark them "not applicable"; don't invent constants.
+- `calibrate_confidence.py` caches gold labels in `rule_runs.jsonl`; after any label change run it with a fresh `--out-dir` (e.g. `data/calibration_v1_2`), never the default dir.
 - Changing the eval set, `persona_conditions`, or OCR logic invalidates the previously computed metrics, so rerun them.
 - This repo's Bash tool can collapse `\\` into control characters when writing files. Patch files with Write/Edit and grep for `\x08\x0b` afterward.

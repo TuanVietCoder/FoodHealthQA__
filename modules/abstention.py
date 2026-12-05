@@ -85,6 +85,12 @@ def label_declares_cross_contact(linked_results, all_mentions, allergen_terms=No
     """True if the label has a cross-contact statement. With `allergen_terms` (the allergens the user asks about),
     the statement must name one of them: a warning about egg does not answer a question about sesame."""
     terms = [str(x).lower() for x in (allergen_terms or []) if str(x).strip()]
+    # cụm đã được bộ bóc tách xếp vào khối "có thể chứa" (vd "trứng" tách từ "Sản phẩm có thể chứa trứng, mè, cá")
+    for m in all_mentions or []:
+        if isinstance(m, dict) and (m.get("is_precautionary") or m.get("source_block") == "precautionary"):
+            tl = str(m.get("raw_mention", "")).lower()
+            if not terms or any(re.search(r"(?<!\w)" + re.escape(x) + r"(?!\w)", tl) for x in terms):
+                return True
     for t in _mention_texts(linked_results, all_mentions):
         tl = t.lower()
         if any(p in tl for p in PAL_INDICATORS):

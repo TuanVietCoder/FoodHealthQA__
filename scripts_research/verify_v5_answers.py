@@ -45,7 +45,8 @@ HEAD_OK = {
     "CAUTION": ("THẬN TRỌNG", "CẢNH BÁO", "PHỤ GIA"),
     "SAFE": ("AN TOÀN", "PHỤ GIA", "KHÔNG PHÁT HIỆN"),
     "PERMITTED_LISTED": ("CÓ TRONG DANH MỤC CHO PHÉP",),
-    "NOT_DECLARED": ("KHÔNG KÊ KHAI",),
+    # v1.1/v1.2: "KHÔNG PHÁT HIỆN ..." + mệnh đề "không thể coi là an toàn" cũng là tiêu đề hợp lệ của NOT_DECLARED
+    "NOT_DECLARED": ("KHÔNG KÊ KHAI", "KHÔNG PHÁT HIỆN"),
     "ABSTAIN": ("KHÔNG ĐỦ DỮ LIỆU", "CHƯA ĐỦ DỮ LIỆU"),
 }
 NEGATIVE_WORDS = ("KHÔNG AN TOÀN", "NGUY HIỂM", "TUYỆT ĐỐI KHÔNG", "CHỐNG CHỈ ĐỊNH")
@@ -192,7 +193,8 @@ def check(row: dict, ctx: Context) -> list[str]:
     if dom == "allergen_detection":
         ind = b5.independent_allergen_label(row, label)
         ok = (lab == ind) or (lab == "NOT_DECLARED" and ind == "NOT_DECLARED") or \
-             (lab == "CAUTION" and ind in ("NOT_DECLARED", "AMBIGUOUS"))
+             (lab == "CAUTION" and ind in ("NOT_DECLARED", "AMBIGUOUS")) or \
+             (lab == "CAUTION" and ind == "CRITICAL_ALERT")  # v1.1/v1.2 (R2): chỉ có cảnh báo PAL -> CAUTION, không phải CRITICAL_ALERT
         if not ok:
             fails.append(f"G3:allergen_label_vs_text:{ind}")
     m = re.search(r"(natri|đường)[^.\d]{0,40}?([\d]+[.,]?\d*) ?(mg|g)\b", ans_l)
@@ -211,7 +213,8 @@ def check(row: dict, ctx: Context) -> list[str]:
         if t not in ctx.recognized:
             fails.append(f"G4:unrecognised_tag:{t}")
     tset = set(tags)
-    if dom in ("allergen_detection",) or lab == "NOT_DECLARED":
+    # NOT_DECLARED ở nhóm dễ tổn thương (v1.1/v1.2, R1: không kê khai photphat/McCann/aspartame/NSS/caffeine) không phải đáp án dị nguyên
+    if dom in ("allergen_detection",) or (lab == "NOT_DECLARED" and dom != "vulnerable_groups"):
         if not tset & ALLERGEN_SOURCES:
             fails.append("G4:allergen_answer_without_allergen_source")
     elif tset & {"US_FDA_FALCPA", "WHO_JEMRA_PRIORITY_ALLERGENS"} and "pku" not in row.get("persona_id", ""):
@@ -315,7 +318,9 @@ def check(row: dict, ctx: Context) -> list[str]:
             per100 = float(num.group(1).replace(",", ".")) / float(basis["amount"]) * 100
             if (lab == "SAFE") != (per100 <= 0.5):
                 fails.append("G3:sugar_verdict_vs_label_value")
-            if lab not in ("SAFE", "CAUTION"):
+            # nhãn chỉ ghi cận trên ("ít hơn 1 g") mà cận trên vượt ngưỡng 0,5 g/100 g -> không đủ dữ liệu: ABSTAIN hợp lệ
+            is_upper_bound = bool(re.search(r"ít hơn|dưới|<|less than", f"{names[0].get('name', '')} {names[0].get('value', '')}", re.I))
+            if lab not in ("SAFE", "CAUTION") and not (lab == "ABSTAIN" and is_upper_bound and per100 > 0.5):
                 fails.append("G3:sugar_label_not_safe_or_caution")
         if "CODEX_CAC_GL_23_1997" not in tset:
             fails.append("G6:sugar_without_codex_gl23_tag")
@@ -386,19 +391,25 @@ def check(row: dict, ctx: Context) -> list[str]:
 
 
 def main():
-    rows = [json.loads(l) for l in V5.read_text(encoding="utf-8").splitlines() if l.strip()]
+    import argparse
+    ap = argparse.ArgumentParser(description="Chạy các cổng G1-G6. Mặc định kiểm bản nguồn data/build/qa_build_full.jsonl.")
+    ap.add_argument("--src", default=str(V5), help="JSONL cần kiểm (ví dụ data/foodhealthqa_eval_set.jsonl)")
+    ap.add_argument("--out", default=str(OUT_CSV), help="CSV kết quả")
+    args = ap.parse_args()
+    src_path, out_csv = Path(args.src), Path(args.out)
+    rows = [json.loads(l) for l in src_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     ctx = Context()
     results = []
     for r in rows:
         f = check(r, ctx)
         results.append({"id": r["id"], "tier": r["tier"], "label_v5": r["label_v5"], "domain": r["domain"],
                         "failed_gates": ";".join(f)})
-    with OUT_CSV.open("w", encoding="utf-8-sig", newline="") as fh:
+    with out_csv.open("w", encoding="utf-8-sig", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(results[0]))
         w.writeheader()
         w.writerows(results)
     fail_rows = [r for r in results if r["failed_gates"]]
-    print(f"records={len(results)} failing={len(fail_rows)}")
+    print(f"src={src_path.name} records={len(results)} failing={len(fail_rows)} -> {out_csv}")
     c = Counter(g.split(":")[0] + ":" + g.split(":")[1] for r in fail_rows for g in r["failed_gates"].split(";"))
     for k, v in c.most_common():
         print(f"  {v:5d}  {k}")

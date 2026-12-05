@@ -39,6 +39,7 @@ from modules.pipeline import (  # noqa: E402
     load_knowledge_base,
     load_openfoodfacts_vietnam,
     load_personas,
+    render_llm_only_context,
     run_grounded_pipeline,
 )
 from modules.benchmark_manifest import (  # noqa: E402
@@ -110,6 +111,9 @@ def _serializable_ocr_result(result):
         "text_after_ocr_dict": result.get("text_after_ocr_dict", ""),
         "avg_confidence": float(result.get("avg_confidence", 0.0) or 0.0),
         "mentions": result.get("mentions", []),
+        # từng dòng chữ kèm khung: để đo thứ tự đọc theo cột (modules/reading_order.py) mà không OCR lại
+        "lines": [{"text": l.get("text", ""), "confidence": l.get("confidence"), "box": l.get("box")}
+                  for l in (result.get("lines") or [])],
         "engine_name": result.get("engine_name", ""),
         "postprocess_version": result.get("postprocess_version", ""),
         "is_ocr_unavailable": bool(result.get("is_ocr_unavailable", False)),
@@ -233,7 +237,9 @@ def _trace_fields(grounded, evaluation):
     return {"retrieved_passages": passages, "linked_entities": linked, "guardrail": guardrail}
 
 
-def _predict_one(config_name, record, resources, ocr_cache, ocr_cache_path):
+def _predict_one(config_name, record, resources, ocr_cache, ocr_cache_path, generate_answer=True):
+    """generate_answer=False: chạy mọi bước tất định (luật, truy xuất, OCR từ bộ đệm) nhưng KHÔNG gọi LLM — dùng để
+    dựng lại `llm_context` (ngữ cảnh LLM đã đọc) cho các dự đoán sinh trước khi trường này được lưu."""
     prediction = _base_prediction(record, config_name)
     persona = build_persona_from_benchmark_record(record, resources["personas"])
     question = str(record.get("question") or "")
@@ -243,6 +249,9 @@ def _predict_one(config_name, record, resources, ocr_cache, ocr_cache_path):
         label_text = _ground_truth_text(record)
         if not label_text:
             prediction.update(answer="", safety_label="ABSTAIN", error="missing_ground_truth_text")
+            return prediction
+        prediction["llm_context"] = render_llm_only_context(label_text, persona, question)
+        if not generate_answer:
             return prediction
         answer = generate_llm_only_answer(label_text, persona, question)
         prediction.update(
@@ -292,10 +301,12 @@ def _predict_one(config_name, record, resources, ocr_cache, ocr_cache_path):
         fndds_list=resources["fndds"],
         off_products=resources["off_products"],
         label_text=label_text if config_name == "B" else (ocr_result or {}).get("full_text", ""),
+        generate_answer=generate_answer,
     )
     answer = grounded.get("llm_answer")
     evaluation = grounded.get("evaluation", {})
     prediction.update(_trace_fields(grounded, evaluation))
+    prediction["llm_context"] = grounded.get("llm_context") or ""
     prediction.update(
         answer=answer or "",
         safety_label=grounded.get("safety_label", "ABSTAIN"),
@@ -325,8 +336,12 @@ def _load_resources():
 
 def _is_good(prediction):
     """Bản ghi đạt yêu cầu: không lỗi, có câu trả lời, và (riêng cấu hình C) sinh bằng phiên bản OCR hiện tại.
-    Bản ghi không đạt sẽ được chạy lại khi resume."""
-    if not prediction or prediction.get("error") or not str(prediction.get("answer", "")).strip():
+    Bản ghi không đạt sẽ được chạy lại khi resume. Câu trả lời bị chặn vì không bám nguồn là kết quả hợp lệ
+    (evaluation.is_answer_refusal) nên được giữ, không chạy lại."""
+    from modules.evaluation import is_answer_refusal
+    if not prediction:
+        return False
+    if not is_answer_refusal(prediction) and (prediction.get("error") or not str(prediction.get("answer", "")).strip()):
         return False
     if prediction.get("config") == "C" and (
         prediction.get("ocr_pipeline_version") != OCR_PIPELINE_VERSION
@@ -370,7 +385,9 @@ def _print_status(output_dir, references, configs):
 
 def main():
     from modules import llm_keys
+    from modules.evaluation import is_answer_refusal
     from modules.pipeline import (
+        ANSWER_PROMPT_VERSION,
         get_last_llm_model,
         get_llm_provider,
         get_ollama_model,
@@ -404,6 +421,11 @@ def main():
         help="record: mỗi câu chạy lần lượt A,B,C (các cấu hình tiến cùng nhau, hợp lý khi bị giới hạn hạn mức); "
              "config: chạy hết A rồi tới B, C",
     )
+    parser.add_argument(
+        "--redo-refused", default=None, metavar="CHUOI",
+        help="Cùng --resume: sinh lại các câu bị cổng nguồn chặn mà lý do chứa CHUOI (vd WHO_JEMRA_PRIORITY_ALLERGENS, "
+             "lỗi chuẩn hóa mã đã sửa). Bản ghi cũ được lưu sang redo_backup_config_<x>.jsonl; bản mới ghi redo_of_error.",
+    )
     parser.add_argument("--status", action="store_true", help="Chỉ in tiến độ rồi thoát")
     parser.add_argument(
         "--include-pending",
@@ -422,19 +444,12 @@ def main():
         default=None,
         help="LLM sinh câu trả lời: gemini (mặc định) hoặc ollama (Qwen2.5 cục bộ; đổi model bằng OLLAMA_MODEL)",
     )
-    parser.add_argument(
-        "--keys-file", default=None,
-        help="File danh sách khóa Gemini (mỗi dòng một khóa). Mặc định: GEMINI_API_KEYS trong .env hoặc gemini_keys.txt",
-    )
     args = parser.parse_args()
     if args.llm_provider:
         set_llm_provider(args.llm_provider)
     provider = get_llm_provider()
 
     _load_dotenv()
-    if args.keys_file:
-        llm_keys.KEYS_FILE = Path(args.keys_file)
-        llm_keys._POOL = llm_keys.KeyPool(llm_keys.load_keys(Path(args.keys_file)))
     if args.eval_750:
         args.benchmark = str(DATA_DIR / "foodhealthqa_eval_set.jsonl")
     benchmark_path = Path(args.benchmark)
@@ -442,8 +457,7 @@ def main():
         parser.error(f"Benchmark not found: {benchmark_path}")
     if provider == "gemini" and not (llm_keys.get_pool().keys):
         parser.error(
-            "Chưa có khóa Gemini: đặt GEMINI_API_KEYS (nhiều khóa, ngăn bằng dấu phẩy) hoặc GEMINI_API_KEY trong .env, "
-            "hoặc tạo gemini_keys.txt (xem gemini_keys.example.txt)"
+            "Chưa có khóa Gemini: đặt GEMINI_API_KEYS (nhiều khóa, ngăn bằng dấu phẩy) hoặc GEMINI_API_KEY trong .env"
         )
     if provider == "ollama" and not args.status:
         from modules.pipeline import ollama_status
@@ -468,15 +482,57 @@ def main():
     resources = _load_resources()
     ocr_cache_path = Path(args.ocr_cache)
     ocr_cache = _load_ocr_cache(ocr_cache_path)
-    model_label = get_ollama_model() if provider == "ollama" else "gemini (chuỗi fallback)"
-    print(f"LLM provider: {provider} | model: {model_label} | output: {output_dir}")
+    if provider == "ollama":
+        model_label = get_ollama_model()
+    elif os.environ.get("GEMINI_MODEL") and os.environ.get("GEMINI_STRICT_MODEL", "").strip() == "1":
+        model_label = f"{os.environ['GEMINI_MODEL'].strip()} (khoá, không fallback)"
+    else:
+        model_label = "gemini (chuỗi fallback)"
+    print(f"LLM provider: {provider} | model: {model_label} | prompt B/C: {ANSWER_PROMPT_VERSION} | output: {output_dir}")
     llm_keys.set_strict(True)  # hết hạn mức / mất kết nối → dừng sạch, không ghi bản ghi lỗi hàng loạt
 
     paths = {c: output_dir / f"predictions_config_{c.lower()}.jsonl" for c in args.configs}
+
+    # Chặn trộn phiên bản prompt trong một thư mục: bản ghi B/C đã có mà khác ANSWER_PROMPT_VERSION hiện tại thì dừng
+    # (vd chạy "v2" trong cửa sổ còn biến ANSWER_PROMPT_VERSION=answer_prompt_v1). Bản ghi cũ không có trường này bỏ qua.
+    if args.resume:
+        for config_name, path in paths.items():
+            if config_name == "A":
+                continue
+            other = {r.get("prompt_version") for r in _load_existing(path).values()
+                     if r.get("prompt_version") and r.get("prompt_version") != ANSWER_PROMPT_VERSION}
+            if other:
+                parser.error(
+                    f"{path} đã có câu sinh bằng {sorted(other)}, nhưng lần chạy này dùng {ANSWER_PROMPT_VERSION}. "
+                    "Kiểm tra biến ANSWER_PROMPT_VERSION trong cửa sổ này hoặc dùng --output-dir khác."
+                )
+    if args.redo_refused and not args.resume:
+        parser.error("--redo-refused phải dùng cùng --resume")
+    redo_of = {}  # (config, id) -> lỗi cũ
     existing = {}
     for config_name, path in paths.items():
         if args.resume:
             good, dropped = _load_good_predictions(path)
+            if args.redo_refused:
+                # bỏ qua câu đã sinh lại một lần (redo_of_error) để chạy lại lệnh không lặp vô hạn
+                redo = [r for r in good.values()
+                        if is_answer_refusal(r) and args.redo_refused in str(r.get("error") or "")
+                        and not r.get("redo_of_error")]
+                if redo:
+                    backup = output_dir / f"redo_backup_config_{config_name.lower()}.jsonl"
+                    with open(backup, "a", encoding="utf-8") as fh:  # giữ bản ghi cũ để đối chiếu/hoàn tác
+                        for r in redo:
+                            fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+                    for r in redo:
+                        redo_of[(config_name, r["id"])] = r.get("error")
+                        del good[r["id"]]
+                    print(f"[{config_name}] sinh lại {len(redo)} câu bị chặn chứa '{args.redo_refused}' "
+                          f"(bản cũ lưu ở {backup.name})")
+                # lần trước bị ngắt giữa chừng: câu đã chuyển sang backup nhưng chưa sinh lại vẫn được gắn redo_of_error
+                backup = output_dir / f"redo_backup_config_{config_name.lower()}.jsonl"
+                for r in (_load_jsonl(backup) if backup.is_file() else []):
+                    if r["id"] not in good and args.redo_refused in str(r.get("error") or ""):
+                        redo_of.setdefault((config_name, r["id"]), r.get("error"))
             _atomic_write_jsonl(path, list(good.values()))  # bỏ bản ghi lỗi/trùng, giữ bản ghi tốt
             if dropped:
                 print(f"[{config_name}] bỏ {dropped} bản ghi lỗi/rỗng để chạy lại")
@@ -521,7 +577,13 @@ def main():
                     error=f"{type(error).__name__}: {error}",
                 )
             prediction["llm_provider"] = provider
-            prediction["llm_model"] = get_last_llm_model() if prediction.get("answer") else None
+            # câu bị cổng nguồn chặn cũng đã gọi LLM: ghi model để biết model nào sinh ra câu bị chặn
+            called_llm = bool(prediction.get("answer")) or is_answer_refusal(prediction)
+            prediction["llm_model"] = get_last_llm_model() if called_llm else None
+            # A dùng prompt riêng (_LLM_ONLY_PROMPT, không đổi); B/C dùng prompt trả lời có phiên bản
+            prediction["prompt_version"] = "llm_only_v1" if config_name == "A" else ANSWER_PROMPT_VERSION
+            if (config_name, record["id"]) in redo_of:
+                prediction["redo_of_error"] = redo_of[(config_name, record["id"])]
             handles[config_name].write(json.dumps(prediction, ensure_ascii=False) + "\n")
             handles[config_name].flush()
             counts[config_name]["generated"] += 1

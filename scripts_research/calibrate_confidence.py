@@ -59,7 +59,7 @@ DANGER = {"UNSAFE", "CRITICAL_ALERT"}
 THRESHOLDS = [round(0.30 + 0.05 * i, 2) for i in range(14)]  # 0.30 … 0.95
 CURRENT_THRESHOLD = 0.65
 # Đổi khi tầng luật/liên kết/hậu xử lý OCR thay đổi → các dòng rule_runs cũ bị bỏ qua và chạy lại.
-RULES_VERSION = "rules_v4_label_sodium_sugar_codex_" + gp.OCR_POSTPROCESS_VERSION
+RULES_VERSION = "rules_v6_pku_pal_flags_scoped_adi_" + gp.OCR_POSTPROCESS_VERSION
 
 
 # ---------------------------------------------------------------------------

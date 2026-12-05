@@ -1,0 +1,36 @@
+{
+  "families": [
+    {
+      "key": "NSS",
+      "question_pattern": "chất ngọt không đường|non-?sugar sweetener|\\bNSS\\b",
+      "ins_bases": ["950", "951", "952", "954", "955", "960", "961", "969"],
+      "label_pattern": "aspartam|acesulfam|sucralos|sacchar|cyclamat|neotam|advantam|stevi|rebaudi|cỏ ngọt"
+    },
+    {
+      "key": "ASPARTAME",
+      "question_pattern": "aspartame|phenylalanin|phenylketon|\\bpku\\b",
+      "ins_bases": ["951"],
+      "label_pattern": "aspartam"
+    },
+    {
+      "key": "PHOSPHATE",
+      "question_pattern": "photphat|phosphat|phospho",
+      "ins_bases": ["338", "339", "340", "341", "343", "450", "451", "452"],
+      "label_pattern": "phosphat|photphat|phosphoric"
+    },
+    {
+      "key": "MCCANN",
+      "question_pattern": "tăng động|hiếu động|mccann|hyperactiv",
+      "ins_bases": ["102", "104", "110", "122", "124", "129", "211"],
+      "label_pattern": "tartrazin|quinolin|sunset yellow|carmoisin|ponceau|allura|natri benzoat|sodium benzoat"
+    },
+    {
+      "key": "CAFFEINE",
+      "question_pattern": "caffein|cafein",
+      "ins_bases": [],
+      "label_pattern": "caffein\\w*|cafein\\w*|cà phê|coffee"
+    }
+  ],
+  "flagged_bases": ["171", "249", "250", "127", "102", "104", "110", "122", "124", "129"],
+  "permission_question_pattern": "được phép|danh mục|theo thông tư|có trong"
+}

@@ -12,11 +12,11 @@
     "Dinh dưỡng": 82
   },
   "distribution_by_safety_label": {
-    "SAFE": 285,
-    "CAUTION": 277,
+    "CAUTION": 465,
+    "SAFE": 115,
     "UNSAFE": 85,
-    "ABSTAIN": 72,
-    "CRITICAL_ALERT": 31
+    "ABSTAIN": 73,
+    "CRITICAL_ALERT": 12
   },
   "distribution_by_persona": {
     "healthy_adult": 166,
@@ -46,5 +46,8 @@
   "files": {
     "jsonl": "data\\foodhealthqa_eval_set.jsonl",
     "csv": "data\\foodhealthqa_eval_set.csv"
-  }
+  },
+  "eval_set_version": "v1.2",
+  "version_note": "v1.2 = v1.0 + 153 câu rà soát tay (v1.1) + 49 câu theo quy tắc/quyết định tác giả; xem docs/MO_TA_BO_DANH_GIA_750_CAU.md mục 1.1. Bản cũ: data/archive/eval_set_versions/",
+  "label_provenance": "data/foodhealthqa_eval_set_provenance.csv"
 }

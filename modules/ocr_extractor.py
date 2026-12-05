@@ -202,7 +202,14 @@ def _init_vietocr_predictor():
             config['weights'] = weights_path
             config['pretrain'] = ''
             config['cnn']['pretrained'] = False
-            config['device'] = 'cpu'
+            # Mặc định CPU (kết quả OCR đã đo và lưu bộ đệm đều trên CPU). Đặt VIETOCR_DEVICE=cuda để đọc chữ bằng GPU
+            # (chỉ phần VietOCR; dò vùng chữ PaddleOCR vẫn chạy CPU vì paddlepaddle cài là bản CPU).
+            requested_device = os.environ.get("VIETOCR_DEVICE", "cpu").strip() or "cpu"
+            if requested_device.lower().startswith("cuda"):
+                import torch
+                if not torch.cuda.is_available():
+                    requested_device = "cpu"
+            config['device'] = requested_device
             config['predictor']['beamsearch'] = False  # faster inference
             _VIETOCR_PREDICTOR = _VietOCRPredictor(config)
             _VIETOCR_INIT_ERROR = None
@@ -428,7 +435,7 @@ def _fix_word_boundaries(t):
 
 # Phiên bản hậu xử lý chữ OCR (sửa chính tả, chuẩn hóa mã INS). Bộ đệm OCR lưu chữ thô nên khi đổi phiên bản,
 # chữ đã chuẩn hóa được tính lại từ chữ thô mà không phải OCR lại (xem reprocess_ocr_text).
-OCR_POSTPROCESS_VERSION = "pp_v7_headingless_fallback"
+OCR_POSTPROCESS_VERSION = "pp_v10_pal_statement_stops"
 _INS_CONTEXT_WORDS = re.compile(r"chất|phẩm\s*màu|màu|hương\s*liệu|acid|axit|\bins\b|\be\d{3}", re.IGNORECASE)
 
 
@@ -660,6 +667,18 @@ def _drop_unmatched_close_parens(t):
     return "".join(out)
 
 
+_DEGREE_C = re.compile(r"(?<=\d)\s*[?*º˚]\s*(?=[CF](?![A-Za-z]))")
+_EMAIL_AT = re.compile(r"(?<=[a-z0-9])[O0](?=(?:gmail|yahoo|hotmail|outlook)\.)")
+
+
+def _fix_symbols(t):
+    """Ký hiệu VietOCR hay đọc sai, chỉ sửa khi ngữ cảnh không mơ hồ:
+    '160?C' → '160°C' (chữ số + ký hiệu lạ + C/F đứng riêng); 'abcOgmail.com' → 'abc@gmail.com'."""
+    t = _DEGREE_C.sub("°", t)
+    t = _EMAIL_AT.sub("@", t)
+    return t
+
+
 def post_process_ocr_spelling(raw_text):
     """
     Sửa lỗi chính tả OCR cho nhãn thực phẩm tiếng Việt — Pipeline 2 giai đoạn:
@@ -675,6 +694,7 @@ def post_process_ocr_spelling(raw_text):
     t = str(raw_text)
 
     # ── Giai đoạn 1: Structural cleanup ──
+    t = _fix_symbols(t)
     t = _fix_word_boundaries(t)
     t = _normalize_ins_codes(t)
     t = re.sub(r'(?<=\s)[A-Z](?=\s)', '', t)
@@ -739,10 +759,12 @@ def parse_allergen_statements(text=None, full_text=None):
         r"(?:c[oó]\s*th[eể]\s*ch[uứ]a(?:\s*v[eế]t)?(?:\s*c[uủ]a)?|"
         r"may\s*contain(?:\s*traces\s*of)?|"
         r"s[aả]n\s*xu[aấ]t\s*tr[eê]n\s*(?:c[uù]ng\s*)?d[aâ]y\s*chuy[eề]n|"
+        r"s[aả]n\s*xu[aấ]t\s*tr[eê]n\s*(?:c[uù]ng\s*)?thi[eế]t\s*b[iị]|"
         r"[đd][uư][oợ]c\s*ch[eế]\s*bi[eế]n\s*tr[eê]n\s*c[uù]ng\s*thi[eế]t\s*b[iị]|"
         r"s[aả]n\s*xu[aấ]t\s*t[aạ]i\s*c[oơ]\s*s[oở]\s*c[oó]\s*x[uử]\s*l[yý])"
-        r"\s*[:\-]?\s*([^.\n\r]+?)(?=(?:c[aả]nh\s*b[aá]o\s*d[iị]\s*[uứ]ng|th[oô]ng\s*tin\s*d[iị]\s*[uứ]ng|allergen\b|contains\b|ch[uứ]a\b|[.\n\r;]|$))"
+        r"\s*[:\-]?\s*([^.\n\r]+?)(?=(?:c[aả]nh\s*b[aá]o\s*d[iị]\s*[uứ]ng|th[oô]ng\s*tin\s*d[iị]\s*[uứ]ng|allergen\b|contains\b|(?<!c[oó]\s)ch[uứ]a\b|[.\n\r;]|$))"
     )
+    # "(?<!có )chứa": "…sản xuất trên dây chuyền cùng sản phẩm CÓ CHỨA đậu phộng" là một phần câu PAL, không phải khối "Chứa:"
     pal_match = re.search(pal_pattern, target_text, re.IGNORECASE)
     pal_text = pal_match.group(0).strip() if pal_match else ""
     pal_content = pal_match.group(1).strip() if pal_match else ""
@@ -864,6 +886,28 @@ def _tag_orphan_codes(mentions):
             mentions[i]["raw_mention"] = f"INS {code}"
 
 
+def _strip_leading_tagline(text):
+    """Bỏ khẩu hiệu IN HOA của logo bị OCR chèn giữa tiêu đề 'Thành phần' và danh sách (cùng hàng ngang, khác cột):
+    'MANG HƯƠNG VỊ CÀ MAU ĐẾN MỌI GIA ĐÌNH VIỆT ĐƯA ĐẶC SẢN … - Các loại trái cây…'.
+    Chỉ bỏ khi là ≥ 6 từ in hoa liên tiếp, không số/dấu phẩy/ngoặc, VÀ ngay sau đó là gạch đầu dòng '- ' của danh sách."""
+    m = re.match(r"\s*([^\d,;:()\n]{10,}?)\s+(?=-\s*\S)", text)
+    if not m:
+        return text
+    words = m.group(1).split()
+    if len(words) >= 6 and all(w.isupper() or not any(c.isalpha() for c in w) for w in words):
+        return text[m.end():]
+    return text
+
+
+_PERCENT_GROUP_START = re.compile(r"(?<=[)%])\s+(?=[^\W\d_][^:,;()\n]{1,30}:\s*\d+(?:[.,]\d+)?\s*%)")
+
+
+def _split_percent_groups(text):
+    """Nhãn ghi theo nhóm có tỉ lệ: '- Trái cây: 45% (Chuối, Mít) Gia vị: 5% (Sữa, Đường) Bột năng: 50%' không có dấu
+    phẩy giữa các nhóm nên cả đoạn thành MỘT cụm. Tách trước mỗi 'Tên nhóm: N%' khi nó đứng ngay sau ')' hoặc '%'."""
+    return _PERCENT_GROUP_START.sub(", ", text)
+
+
 def parse_ingredients_from_ocr(full_text, include_allergen_statements=False):
     """
     Thuật toán Trích xuất thành phần bằng Lookahead Regex:
@@ -946,6 +990,16 @@ def parse_ingredients_from_ocr(full_text, include_allergen_statements=False):
             r"cach\s*pha",
             r"doi\s*tuong\s*su\s*dung",
             r"\bcong\s*dung\b",
+            # "CAM KẾT CỦA …: Không sử dụng chất bảo quản…" đứng sau danh sách thành phần; không dừng thì câu cam kết bị
+            # xếp thành cụm "chất bảo quản" không liên kết được → S_retrieval = 0 → từ chối oan (nhãn dầu ăn VIO).
+            # Đo trên 376 ảnh (chữ OCR, cấu hình C) và 376 văn bản thành phần chuẩn (cấu hình B): 0 kết quả tách thay đổi.
+            # Không thêm "thông tin cảnh báo": đo được mất dị nguyên thật ở 7 ảnh (dị nguyên hay ghi ngay dưới mục này).
+            r"\bcam\s*ket\b",
+            # khối tuyên bố dị ứng / nhiễm chéo SAU danh sách thành phần (bóc riêng ở parse_allergen_statements). Chỉ dừng
+            # khi câu đó MỞ ĐẦU một câu mới (sau . : ;) — "…, Có thể chứa lúa mì, Acid lactic, …" giữa các dấu phẩy là
+            # một mục của danh sách, dừng ở đó làm mất các phụ gia phía sau.
+            r"[.:;]\s*(?:san\s*pham\s*)?(?:co\s*the\s*chua|may\s*contain|thong\s*tin\s*di\s*ung|"
+            r"(?:duoc\s*)?san\s*xuat\s*tren\s*cung\s*(?:thiet\s*bi|day\s*chuyen))",
             r"\bchu\s*y\b",
             r"(?<!chat )(?<!chat)\bbao\s*quan\b",   # "bảo quản" nhưng không phải "chất bảo quản"
         ]
@@ -966,6 +1020,9 @@ def parse_ingredients_from_ocr(full_text, include_allergen_statements=False):
         target_text = full_text[start_offset:target_end]
     else:
         target_text = ""
+
+    target_text = _strip_leading_tagline(target_text)
+    target_text = _split_percent_groups(target_text)
 
     # Ngoặc mở KHÔNG có ngoặc đóng tương ứng (OCR làm mất ")") được coi là ký tự thường; nếu không, cả phần sau
     # (hướng dẫn sử dụng, bảo quản…) bị nuốt vào một cụm thành phần.
@@ -1108,8 +1165,8 @@ def parse_paddle_results(results):
     total_conf = 0.0
     boxes = []
 
-    if not results:
-        return lines_data, full_texts, 0.70, boxes
+    if not results:  # không đọc được gì → độ tự tin 0 (trước đây gán cứng 0.70)
+        return lines_data, full_texts, 0.0, boxes
 
     # Định dạng v2 chuẩn: list of [ [ [box], (text, conf) ] ]
     if isinstance(results, list) and len(results) > 0 and isinstance(results[0], list):
@@ -1156,7 +1213,7 @@ def parse_paddle_results(results):
                     if i < len(polys):
                         boxes.append(polys[i])
 
-    avg_conf = total_conf / len(lines_data) if lines_data else 0.70
+    avg_conf = total_conf / len(lines_data) if lines_data else 0.0
     return lines_data, full_texts, avg_conf, boxes
 
 
@@ -1403,68 +1460,6 @@ def get_label_studio_product_list(assets_dir=None):
     return products
 
 
-def get_ground_truth_sample(sample_key, image_input):
-    """
-    Trả về dữ liệu nhãn chuẩn (Ground Truth Benchmark) đã được kiểm chứng.
-    Hỗ trợ: (1) 3 mẫu demo gốc, (2) 550 ảnh Label Studio annotation.
-    """
-    img_bgr = convert_to_cv2_image(image_input)
-    key_lower = sample_key.lower()
-
-    # Thử tìm trong Label Studio data trước
-    ls_data = load_label_studio_data()
-    ls_match = None
-    if sample_key in ls_data:
-        ls_match = ls_data[sample_key]
-    else:
-        for filename, info in ls_data.items():
-            if sample_key in filename or filename in sample_key:
-                ls_match = info
-                break
-
-    if ls_match:
-        full_text = ls_match["full_text"]
-        lines = ls_match["lines"]
-        avg_conf = 0.99
-        mentions = parse_ingredients_from_ocr(full_text)
-        annotated_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
-        annotated_img = Image.fromarray(annotated_rgb)
-
-        return {
-            "is_real_ocr": False,
-            "is_ground_truth": True,
-            "engine_name": f"Ground Truth — Label Studio Annotation ({ls_match['product_name']})",
-            "full_text": full_text,
-            "raw_text_before_norm": full_text,
-            "text_after_ocr_dict": full_text,
-            "avg_confidence": avg_conf,
-            "lines": lines,
-            "mentions": mentions,
-            "annotated_image": annotated_img,
-        }
-
-    # Không tìm thấy ground truth → trả về rỗng để pipeline chuyển sang OCR thật
-    annotated_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
-    annotated_img = Image.fromarray(annotated_rgb)
-    return {
-        "is_real_ocr": False,
-        "is_ground_truth": False,
-        "is_ocr_unavailable": True,
-        "engine_name": "Không có Ground Truth cho ảnh này",
-        "full_text": "",
-        "raw_text_before_norm": "",
-        "text_after_ocr_dict": "",
-        "avg_confidence": 0.0,
-        "lines": [],
-        "mentions": [],
-        "annotated_image": annotated_img,
-    }
-
-
-# =====================================================================
-# PIPELINE 2 TẦNG: PADDLEOCR DETECTION + VIETOCR RECOGNITION
-# =====================================================================
-
 def _order_points(pts):
     """Sắp xếp 4 góc polygon: top-left, top-right, bottom-right, bottom-left."""
     rect = np.zeros((4, 2), dtype=np.float32)
@@ -1703,7 +1698,11 @@ def _two_step_ocr(engine, vietocr_predictor, img_bgr):
     draw_boxes = []
     for (box, det_conf, _), text, prob in zip(regions, texts, probs):
         if text and text.strip():
-            lines_data.append({"text": text.strip(), "confidence": round(prob, 3), "det_confidence": round(det_conf, 3)})
+            lines_data.append({
+                "text": text.strip(), "confidence": round(prob, 3), "det_confidence": round(det_conf, 3),
+                # khung chữ (đa giác, pixel ảnh gốc) → bộ đệm giữ lại để thử thứ tự đọc theo cột mà không OCR lại
+                "box": [[int(round(float(p[0]))), int(round(float(p[1])))] for p in np.asarray(box).reshape(-1, 2)],
+            })
             full_texts.append(text.strip())
             total_conf += prob
             draw_boxes.append(box)
@@ -1834,12 +1833,12 @@ def run_perception(image_input, sample_key="custom", force_real_ocr=False, **kwa
     """
     Entry-point thống nhất cho Tầng Perception của hệ thống FoodHealthQA.
     Chấp nhận các tham số mở rộng (**kwargs) để đảm bảo không bao giờ bị lỗi TypeError.
+    Luôn chạy OCR thật. Nhánh cũ lấy chữ gõ tay (Label Studio) thay cho OCR khi ảnh trùng ảnh mẫu, với độ tin cậy
+    gán cứng 0.99, đã bỏ: mọi chỗ gọi đều đặt force_real_ocr=True nên nhánh đó không chạy tới. Tham số force_real_ocr
+    giữ lại cho tương thích với chỗ gọi cũ.
     """
-    if sample_key != "custom" and not force_real_ocr:
-        return get_ground_truth_sample(sample_key, image_input)
-    else:
-        return extract_with_paddle_ocr(
-            image_input,
-            sample_key=sample_key,
-            **kwargs,
-        )
+    return extract_with_paddle_ocr(
+        image_input,
+        sample_key=sample_key,
+        **kwargs,
+    )

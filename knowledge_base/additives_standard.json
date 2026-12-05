@@ -10197,5 +10197,1141 @@
         "locator": "ADI WITHDRAWN"
       }
     ]
+  },
+  {
+    "ins_code": "INS 127",
+    "e_number": "E127",
+    "canonical_name_vi": "Erythrosin",
+    "canonical_name_en": "Erythrosine",
+    "synonyms": [],
+    "function": "Phẩm màu",
+    "adi_value": "JECFA (đánh giá 2018): 0-0.1 mg/kg bw",
+    "adi_upper": 0.1,
+    "adi_source": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3740",
+    "vn_regulation": "Có trong Phụ lục 1 (danh mục phụ gia được phép sử dụng) của TT 24/2019/TT-BYT (Phụ lục 1, STT 13, INS 127).",
+    "codex_standard": "CODEX_STAN_192_1995",
+    "allergen_groups": [],
+    "contraindications": [],
+    "unverified_legacy_regulatory_claims": {
+      "claims": {},
+      "verification_status": "not_applicable_added_from_primary_sources",
+      "use_for_compliance_decision": false
+    },
+    "unverified_legacy_health_claims": [],
+    "health_considerations": [],
+    "health_claim_policy": "Only source-checked, explicitly scoped considerations may be shown. Do not infer individual safety, diagnosis, or treatment from an ingredient match.",
+    "regulatory_claim": {
+      "jurisdiction": "Vietnam",
+      "claim": "Có trong Phụ lục 1 TT 24/2019/TT-BYT (Phụ lục 1, STT 13, INS 127).",
+      "verification_status": "source_checked_permitted_substance_level",
+      "source_id": "VN_TT24_2019_CONSOLIDATED_2024_ANNEX_1",
+      "source_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/9/09-vbhn-byt.pdf",
+      "source_locator": "Phụ lục 1, STT 13, INS 127",
+      "use_for_compliance_decision": true,
+      "compliance_decision_scope": "Chi xac nhan phu gia CO trong danh muc duoc phep (Phu luc 1) va co/khong co bang ML theo Phu luc 2A/2B hoac GMP theo Phu luc 3. KHONG tu dong doi chieu muc ML cu the theo dung nhom thuc pham cua san pham (can xac dinh ma nhom thuc pham cua san pham truoc, xem Phu luc 4) - neu khong xac dinh duoc nhom thuc pham san pham, PHAI abstain ve cau hoi 'co vuot ML khong', chi tra loi duoc cau 'phu gia nay co duoc phep dung o VN khong'."
+    },
+    "codex_claim": {
+      "claim": "CXS 192-1995 Table One: 8 quy định theo nhóm thực phẩm; mức tối đa 30–200 mg/kg (8 nhóm)",
+      "source_id": "CODEX_GSFA",
+      "source_url": "https://www.fao.org/gsfaonline/",
+      "verification_status": "source_checked_gsfa_table_one",
+      "source_file": "knowledge_base/sources/raw/external/cxs_192e.pdf",
+      "sha256": "e264ef5142bb19d3ae36dea308f7111e8507ed39e0fca51985d4075af6515220",
+      "extract_file": "knowledge_base/sources/derived/codex_192_gsfa_table_one.json",
+      "codex_codes": [
+        "127"
+      ],
+      "n_food_category_provisions": 8,
+      "pages": [
+        148,
+        149
+      ],
+      "use_for_compliance_decision": false,
+      "scope": "Đã đối chiếu mã INS với CXS 192-1995 Table One và trích nhóm thực phẩm + mức tối đa. Chỉ dùng để tra mức tối đa khi đã xác định đúng mã nhóm thực phẩm của sản phẩm."
+    },
+    "adi_assessment": {
+      "display_text": "JECFA (đánh giá 2018): 0-0.1 mg/kg bw",
+      "numeric_upper_mg_per_kg_bw_day": 0.1,
+      "authority": "JECFA",
+      "source_id": "JECFA_CHEMICAL_3740",
+      "source_url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3740",
+      "source_locator": "ERYTHROSINE — lần đánh giá gần nhất 2018 (file Chemical_3740.html, sha256 7364fd53779e)",
+      "verification_status": "source_checked",
+      "use_for_numeric_compliance": true,
+      "review_note": "Giá trị lấy từ trang JECFA đã lưu trong KB; chưa đối chiếu độc lập với đánh giá của cơ quan khác.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/jecfa/Chemical_3740.html",
+          "page": 1,
+          "quote": "3 CAS number 16423-68-0 INS 127 Functional Class Food Additives COLOUR INS matches 127 Evaluations Evaluation year: 2018 ADI: 0-0.1 mg/kg bw Comments: The Committee concluded that the new data that have become available since the previous evaluation of erythrosine do not give reason to revise the ADI and confirmed the previous ADI of 0–0.1 mg/kg bw"
+        }
+      ]
+    },
+    "allergen_assessment": {
+      "groups": [],
+      "possible_groups_if_source_is_allergenic": [],
+      "classification": "not_from_listed_allergen",
+      "verification_status": "assessed_by_identity_against_allergen_lists",
+      "source_ids": [
+        "CODEX_CXS_1_1985",
+        "EU_REG_1169_2011"
+      ],
+      "note": "Phẩm màu tổng hợp. Không thuộc nhóm nào của hai danh mục.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/cxs_001e.pdf",
+          "page": 6,
+          "quote": "Crustacea and products thereof Crustacea Eggs and products thereof Egg Fish and products thereof Fish Peanuts and products thereof Peanut Milk and products thereof Milk Sesame and products thereof Sesame"
+        },
+        {
+          "source_file": "knowledge_base/sources/raw/external/CELEX_02011R1169_2025.pdf",
+          "page": 36,
+          "quote": "Soybeans and products thereof, except: (a) fully refined soybean oil and fat"
+        }
+      ],
+      "method": "Đối chiếu danh tính hóa học với danh mục dị nguyên phải khai báo (Codex CXS 1 bản 2024; EU 1169/2011 Phụ lục II). Nguồn gốc nguyên liệu suy theo danh tính, chưa kiểm với đặc tả JECFA hay tài liệu nhà sản xuất.",
+      "note_before_review": "Chưa đánh giá nguy cơ dị nguyên của phụ gia này; không được hiểu là 'không có dị nguyên'."
+    },
+    "sources": [
+      {
+        "id": "JECFA_CHEMICAL_3740",
+        "title": "JECFA — ERYTHROSINE",
+        "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3740",
+        "locator": "ADI 0-0.1 mg/kg bw"
+      }
+    ]
+  },
+  {
+    "ins_code": "INS 222",
+    "e_number": "E222",
+    "canonical_name_vi": "Natri hydro sulfit",
+    "canonical_name_en": "Sodium hydrogen sulfite",
+    "synonyms": [],
+    "function": "Chất bảo quản, chất chống oxi hóa",
+    "adi_value": "JECFA (đánh giá 1998): 0-0.7 mg/kg bw",
+    "adi_upper": 0.7,
+    "adi_source": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2269",
+    "vn_regulation": "Có trong Phụ lục 1 (danh mục phụ gia được phép sử dụng) của TT 24/2019/TT-BYT (Phụ lục 1, STT 70, INS 222).",
+    "codex_standard": "CODEX_STAN_192_1995",
+    "allergen_groups": [],
+    "contraindications": [],
+    "unverified_legacy_regulatory_claims": {
+      "claims": {},
+      "verification_status": "not_applicable_added_from_primary_sources",
+      "use_for_compliance_decision": false
+    },
+    "unverified_legacy_health_claims": [],
+    "health_considerations": [],
+    "health_claim_policy": "Only source-checked, explicitly scoped considerations may be shown. Do not infer individual safety, diagnosis, or treatment from an ingredient match.",
+    "regulatory_claim": {
+      "jurisdiction": "Vietnam",
+      "claim": "Có trong Phụ lục 1 TT 24/2019/TT-BYT (Phụ lục 1, STT 70, INS 222).",
+      "verification_status": "source_checked_permitted_substance_level",
+      "source_id": "VN_TT24_2019_CONSOLIDATED_2024_ANNEX_1",
+      "source_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/9/09-vbhn-byt.pdf",
+      "source_locator": "Phụ lục 1, STT 70, INS 222",
+      "use_for_compliance_decision": true,
+      "compliance_decision_scope": "Chi xac nhan phu gia CO trong danh muc duoc phep (Phu luc 1) va co/khong co bang ML theo Phu luc 2A/2B hoac GMP theo Phu luc 3. KHONG tu dong doi chieu muc ML cu the theo dung nhom thuc pham cua san pham (can xac dinh ma nhom thuc pham cua san pham truoc, xem Phu luc 4) - neu khong xac dinh duoc nhom thuc pham san pham, PHAI abstain ve cau hoi 'co vuot ML khong', chi tra loi duoc cau 'phu gia nay co duoc phep dung o VN khong'."
+    },
+    "codex_claim": {
+      "claim": "CXS 192-1995 Table One: 59 quy định theo nhóm thực phẩm; mức tối đa 15–1000 mg/kg (59 nhóm)",
+      "source_id": "CODEX_GSFA",
+      "source_url": "https://www.fao.org/gsfaonline/",
+      "verification_status": "source_checked_gsfa_table_one",
+      "source_file": "knowledge_base/sources/raw/external/cxs_192e.pdf",
+      "sha256": "e264ef5142bb19d3ae36dea308f7111e8507ed39e0fca51985d4075af6515220",
+      "extract_file": "knowledge_base/sources/derived/codex_192_gsfa_table_one.json",
+      "codex_codes": [
+        "222"
+      ],
+      "n_food_category_provisions": 59,
+      "pages": [
+        249,
+        250,
+        251
+      ],
+      "use_for_compliance_decision": false,
+      "scope": "Đã đối chiếu mã INS với CXS 192-1995 Table One và trích nhóm thực phẩm + mức tối đa. Chỉ dùng để tra mức tối đa khi đã xác định đúng mã nhóm thực phẩm của sản phẩm."
+    },
+    "adi_assessment": {
+      "display_text": "JECFA (đánh giá 1998): 0-0.7 mg/kg bw",
+      "numeric_upper_mg_per_kg_bw_day": 0.7,
+      "authority": "JECFA",
+      "source_id": "JECFA_CHEMICAL_2269",
+      "source_url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2269",
+      "source_locator": "SODIUM HYDROGEN SULFITE — lần đánh giá gần nhất 1998 (file Chemical_2269.html, sha256 ba23b66cc56d)",
+      "verification_status": "source_checked",
+      "use_for_numeric_compliance": true,
+      "review_note": "Giá trị lấy từ trang JECFA đã lưu trong KB; chưa đối chiếu độc lập với đánh giá của cơ quan khác.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/jecfa/Chemical_2269.html",
+          "page": 1,
+          "quote": "Sodium bisulfite CAS number 7631-90-5 INS 222 Functional Class Food Additives ANTIOXIDANT PRESERVATIVE INS matches 222 Evaluations Evaluation year: 1998 ADI: 0-0.7 mg/kg bw Comments: Group ADI, expressed as sulfur dioxide, for calcium hydrogen sulfite, calcium metabisulfite, calcium sulfite, potassium hydrogen sulfite, potassium metabisulfite, potassium sulfite"
+        }
+      ]
+    },
+    "allergen_assessment": {
+      "groups": [
+        "sulfit"
+      ],
+      "possible_groups_if_source_is_allergenic": [],
+      "classification": "listed_substance",
+      "verification_status": "source_checked",
+      "source_ids": [
+        "CODEX_CXS_1_1985",
+        "EU_REG_1169_2011"
+      ],
+      "note": "Sulfit có tên trong cả hai danh mục: Codex yêu cầu ghi khi từ 10 mg/kg trở lên; EU yêu cầu ghi khi trên 10 mg/kg hoặc 10 mg/lít (tính theo SO2 tổng, ở dạng sẵn sàng sử dụng).",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/cxs_001e.pdf",
+          "page": 7,
+          "quote": "Sulphite when present in concentrations of 10 mg/kg or more in a food,vii shall always be declared"
+        },
+        {
+          "source_file": "knowledge_base/sources/raw/external/CELEX_02011R1169_2025.pdf",
+          "page": 37,
+          "quote": "Sulphur dioxide and sulphites at concentrations of more than 10 mg/kg or 10 mg/litre in terms of the total SO 2"
+        }
+      ],
+      "method": "Đối chiếu danh tính hóa học với danh mục dị nguyên phải khai báo (Codex CXS 1 bản 2024; EU 1169/2011 Phụ lục II). Nguồn gốc nguyên liệu suy theo danh tính, chưa kiểm với đặc tả JECFA hay tài liệu nhà sản xuất.",
+      "note_before_review": "Chưa đánh giá nguy cơ dị nguyên của phụ gia này; không được hiểu là 'không có dị nguyên'."
+    },
+    "sources": [
+      {
+        "id": "JECFA_CHEMICAL_2269",
+        "title": "JECFA — SODIUM HYDROGEN SULFITE",
+        "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2269",
+        "locator": "ADI 0-0.7 mg/kg bw"
+      }
+    ]
+  },
+  {
+    "ins_code": "INS 223",
+    "e_number": "E223",
+    "canonical_name_vi": "Natri metabisulfit",
+    "canonical_name_en": "Sodium metabisulfite",
+    "synonyms": [],
+    "function": "Chất bảo quản, chất chống oxi hóa, chất tẩy màu, chất xử lý bột",
+    "adi_value": "JECFA (đánh giá 1998): 0-0.7 mg/kg bw",
+    "adi_upper": 0.7,
+    "adi_source": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1824",
+    "vn_regulation": "Có trong Phụ lục 1 (danh mục phụ gia được phép sử dụng) của TT 24/2019/TT-BYT (Phụ lục 1, STT 71, INS 223).",
+    "codex_standard": "CODEX_STAN_192_1995",
+    "allergen_groups": [],
+    "contraindications": [],
+    "unverified_legacy_regulatory_claims": {
+      "claims": {},
+      "verification_status": "not_applicable_added_from_primary_sources",
+      "use_for_compliance_decision": false
+    },
+    "unverified_legacy_health_claims": [],
+    "health_considerations": [],
+    "health_claim_policy": "Only source-checked, explicitly scoped considerations may be shown. Do not infer individual safety, diagnosis, or treatment from an ingredient match.",
+    "regulatory_claim": {
+      "jurisdiction": "Vietnam",
+      "claim": "Có trong Phụ lục 1 TT 24/2019/TT-BYT (Phụ lục 1, STT 71, INS 223).",
+      "verification_status": "source_checked_permitted_substance_level",
+      "source_id": "VN_TT24_2019_CONSOLIDATED_2024_ANNEX_1",
+      "source_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/9/09-vbhn-byt.pdf",
+      "source_locator": "Phụ lục 1, STT 71, INS 223",
+      "use_for_compliance_decision": true,
+      "compliance_decision_scope": "Chi xac nhan phu gia CO trong danh muc duoc phep (Phu luc 1) va co/khong co bang ML theo Phu luc 2A/2B hoac GMP theo Phu luc 3. KHONG tu dong doi chieu muc ML cu the theo dung nhom thuc pham cua san pham (can xac dinh ma nhom thuc pham cua san pham truoc, xem Phu luc 4) - neu khong xac dinh duoc nhom thuc pham san pham, PHAI abstain ve cau hoi 'co vuot ML khong', chi tra loi duoc cau 'phu gia nay co duoc phep dung o VN khong'."
+    },
+    "codex_claim": {
+      "claim": "CXS 192-1995 Table One: 59 quy định theo nhóm thực phẩm; mức tối đa 15–1000 mg/kg (59 nhóm)",
+      "source_id": "CODEX_GSFA",
+      "source_url": "https://www.fao.org/gsfaonline/",
+      "verification_status": "source_checked_gsfa_table_one",
+      "source_file": "knowledge_base/sources/raw/external/cxs_192e.pdf",
+      "sha256": "e264ef5142bb19d3ae36dea308f7111e8507ed39e0fca51985d4075af6515220",
+      "extract_file": "knowledge_base/sources/derived/codex_192_gsfa_table_one.json",
+      "codex_codes": [
+        "223"
+      ],
+      "n_food_category_provisions": 59,
+      "pages": [
+        249,
+        250,
+        251
+      ],
+      "use_for_compliance_decision": false,
+      "scope": "Đã đối chiếu mã INS với CXS 192-1995 Table One và trích nhóm thực phẩm + mức tối đa. Chỉ dùng để tra mức tối đa khi đã xác định đúng mã nhóm thực phẩm của sản phẩm."
+    },
+    "adi_assessment": {
+      "display_text": "JECFA (đánh giá 1998): 0-0.7 mg/kg bw",
+      "numeric_upper_mg_per_kg_bw_day": 0.7,
+      "authority": "JECFA",
+      "source_id": "JECFA_CHEMICAL_1824",
+      "source_url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1824",
+      "source_locator": "SODIUM METABISULFITE — lần đánh giá gần nhất 1998 (file Chemical_1824.html, sha256 a89ff12a2d04)",
+      "verification_status": "source_checked",
+      "use_for_numeric_compliance": true,
+      "review_note": "Giá trị lấy từ trang JECFA đã lưu trong KB; chưa đối chiếu độc lập với đánh giá của cơ quan khác.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/jecfa/Chemical_1824.html",
+          "page": 1,
+          "quote": "Disodium pyrosulfite CAS number 7681-57-4 INS 223 Functional Class Food Additives ANTIOXIDANT FLOUR_TREATMENT_AGENT PRESERVATIVE INS matches 223 Evaluations Evaluation year: 1998 ADI: 0-0.7 mg/kg bw Comments: Group ADI, expressed as sulfur dioxide, for calcium hydrogen sulfite, calcium metabisulfite, calcium sulfite, potassium hydrogen sulfite, potassium metabisulfite, potassium sulfite"
+        }
+      ]
+    },
+    "allergen_assessment": {
+      "groups": [
+        "sulfit"
+      ],
+      "possible_groups_if_source_is_allergenic": [],
+      "classification": "listed_substance",
+      "verification_status": "source_checked",
+      "source_ids": [
+        "CODEX_CXS_1_1985",
+        "EU_REG_1169_2011"
+      ],
+      "note": "Sulfit có tên trong cả hai danh mục: Codex yêu cầu ghi khi từ 10 mg/kg trở lên; EU yêu cầu ghi khi trên 10 mg/kg hoặc 10 mg/lít (tính theo SO2 tổng, ở dạng sẵn sàng sử dụng).",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/cxs_001e.pdf",
+          "page": 7,
+          "quote": "Sulphite when present in concentrations of 10 mg/kg or more in a food,vii shall always be declared"
+        },
+        {
+          "source_file": "knowledge_base/sources/raw/external/CELEX_02011R1169_2025.pdf",
+          "page": 37,
+          "quote": "Sulphur dioxide and sulphites at concentrations of more than 10 mg/kg or 10 mg/litre in terms of the total SO 2"
+        }
+      ],
+      "method": "Đối chiếu danh tính hóa học với danh mục dị nguyên phải khai báo (Codex CXS 1 bản 2024; EU 1169/2011 Phụ lục II). Nguồn gốc nguyên liệu suy theo danh tính, chưa kiểm với đặc tả JECFA hay tài liệu nhà sản xuất.",
+      "note_before_review": "Chưa đánh giá nguy cơ dị nguyên của phụ gia này; không được hiểu là 'không có dị nguyên'."
+    },
+    "sources": [
+      {
+        "id": "JECFA_CHEMICAL_1824",
+        "title": "JECFA — SODIUM METABISULFITE",
+        "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1824",
+        "locator": "ADI 0-0.7 mg/kg bw"
+      }
+    ]
+  },
+  {
+    "ins_code": "INS 263",
+    "e_number": "E263",
+    "canonical_name_vi": "Calci acetat",
+    "canonical_name_en": "Calcium acetate",
+    "synonyms": [],
+    "function": "Chất điều chỉnh độ acid, chất bảo quản, chất ổn định",
+    "adi_value": "JECFA: ADI 'không giới hạn' (Not Limited) - an toàn ở mức sử dụng thông thường theo GMP",
+    "adi_upper": null,
+    "adi_source": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2804",
+    "vn_regulation": "Có trong Phụ lục 1 (danh mục phụ gia được phép sử dụng) của TT 24/2019/TT-BYT (Phụ lục 1, STT 88, INS 263).",
+    "codex_standard": "CODEX_STAN_192_1995",
+    "allergen_groups": [],
+    "contraindications": [],
+    "unverified_legacy_regulatory_claims": {
+      "claims": {},
+      "verification_status": "not_applicable_added_from_primary_sources",
+      "use_for_compliance_decision": false
+    },
+    "unverified_legacy_health_claims": [],
+    "health_considerations": [],
+    "health_claim_policy": "Only source-checked, explicitly scoped considerations may be shown. Do not infer individual safety, diagnosis, or treatment from an ingredient match.",
+    "regulatory_claim": {
+      "jurisdiction": "Vietnam",
+      "claim": "Có trong Phụ lục 1 TT 24/2019/TT-BYT (Phụ lục 1, STT 88, INS 263).",
+      "verification_status": "source_checked_permitted_substance_level",
+      "source_id": "VN_TT24_2019_CONSOLIDATED_2024_ANNEX_1",
+      "source_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/9/09-vbhn-byt.pdf",
+      "source_locator": "Phụ lục 1, STT 88, INS 263",
+      "use_for_compliance_decision": true,
+      "compliance_decision_scope": "Chi xac nhan phu gia CO trong danh muc duoc phep (Phu luc 1) va co/khong co bang ML theo Phu luc 2A/2B hoac GMP theo Phu luc 3. KHONG tu dong doi chieu muc ML cu the theo dung nhom thuc pham cua san pham (can xac dinh ma nhom thuc pham cua san pham truoc, xem Phu luc 4) - neu khong xac dinh duoc nhom thuc pham san pham, PHAI abstain ve cau hoi 'co vuot ML khong', chi tra loi duoc cau 'phu gia nay co duoc phep dung o VN khong'."
+    },
+    "codex_claim": {
+      "claim": "CXS 192-1995 Table One: 3 quy định theo nhóm thực phẩm; 3 nhóm theo GMP",
+      "source_id": "CODEX_GSFA",
+      "source_url": "https://www.fao.org/gsfaonline/",
+      "verification_status": "source_checked_gsfa_table_one",
+      "source_file": "knowledge_base/sources/raw/external/cxs_192e.pdf",
+      "sha256": "e264ef5142bb19d3ae36dea308f7111e8507ed39e0fca51985d4075af6515220",
+      "extract_file": "knowledge_base/sources/derived/codex_192_gsfa_table_one.json",
+      "codex_codes": [
+        "263"
+      ],
+      "n_food_category_provisions": 3,
+      "pages": [
+        107
+      ],
+      "use_for_compliance_decision": false,
+      "scope": "Đã đối chiếu mã INS với CXS 192-1995 Table One và trích nhóm thực phẩm + mức tối đa. Chỉ dùng để tra mức tối đa khi đã xác định đúng mã nhóm thực phẩm của sản phẩm."
+    },
+    "adi_assessment": {
+      "display_text": "JECFA: ADI 'không giới hạn' (Not Limited) - an toàn ở mức sử dụng thông thường theo GMP",
+      "numeric_upper_mg_per_kg_bw_day": null,
+      "authority": "JECFA",
+      "source_id": "JECFA_CHEMICAL_2804",
+      "source_url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2804",
+      "source_locator": "CALCIUM ACETATE — lần đánh giá gần nhất 1973 (file Chemical_2804.html, sha256 594b6f450c5b)",
+      "verification_status": "source_checked",
+      "use_for_numeric_compliance": false,
+      "review_note": "Giá trị lấy từ trang JECFA đã lưu trong KB; chưa đối chiếu độc lập với đánh giá của cơ quan khác.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/jecfa/Chemical_2804.html",
+          "page": 1,
+          "quote": "int Overview Chemical Names Calcium acetate CAS number 62-54-4 INS 263 Functional Class Food Additives ACIDITY_REGULATOR PRESERVATIVE STABILIZER INS matches 263 Evaluations Evaluation year: 1973 ADI: NOT LIMITED Meeting: 17 Specs Code: R Report:&nbsp"
+        }
+      ]
+    },
+    "allergen_assessment": {
+      "groups": [],
+      "possible_groups_if_source_is_allergenic": [],
+      "classification": "not_from_listed_allergen",
+      "verification_status": "assessed_by_identity_against_allergen_lists",
+      "source_ids": [
+        "CODEX_CXS_1_1985",
+        "EU_REG_1169_2011"
+      ],
+      "note": "Muối của acid acetic. Không thuộc nhóm nào của hai danh mục.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/cxs_001e.pdf",
+          "page": 6,
+          "quote": "Crustacea and products thereof Crustacea Eggs and products thereof Egg Fish and products thereof Fish Peanuts and products thereof Peanut Milk and products thereof Milk Sesame and products thereof Sesame"
+        },
+        {
+          "source_file": "knowledge_base/sources/raw/external/CELEX_02011R1169_2025.pdf",
+          "page": 36,
+          "quote": "Soybeans and products thereof, except: (a) fully refined soybean oil and fat"
+        }
+      ],
+      "method": "Đối chiếu danh tính hóa học với danh mục dị nguyên phải khai báo (Codex CXS 1 bản 2024; EU 1169/2011 Phụ lục II). Nguồn gốc nguyên liệu suy theo danh tính, chưa kiểm với đặc tả JECFA hay tài liệu nhà sản xuất.",
+      "note_before_review": "Chưa đánh giá nguy cơ dị nguyên của phụ gia này; không được hiểu là 'không có dị nguyên'."
+    },
+    "sources": [
+      {
+        "id": "JECFA_CHEMICAL_2804",
+        "title": "JECFA — CALCIUM ACETATE",
+        "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2804",
+        "locator": "ADI NOT LIMITED"
+      }
+    ]
+  },
+  {
+    "ins_code": "INS 301",
+    "e_number": "E301",
+    "canonical_name_vi": "Natri ascorbat",
+    "canonical_name_en": "Sodium ascorbate",
+    "synonyms": [
+      "natri l ascorbat"
+    ],
+    "function": "Chất chống oxy hóa",
+    "adi_value": "JECFA: ADI không xác định (Not Specified) - an toàn ở mức sử dụng thông thường theo GMP",
+    "adi_upper": null,
+    "adi_source": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2372",
+    "vn_regulation": "Có trong Phụ lục 1 (danh mục phụ gia được phép sử dụng) của TT 24/2019/TT-BYT (Phụ lục 1, STT 99, INS 301).",
+    "codex_standard": "CODEX_STAN_192_1995",
+    "allergen_groups": [],
+    "contraindications": [],
+    "unverified_legacy_regulatory_claims": {
+      "claims": {},
+      "verification_status": "not_applicable_added_from_primary_sources",
+      "use_for_compliance_decision": false
+    },
+    "unverified_legacy_health_claims": [],
+    "health_considerations": [],
+    "health_claim_policy": "Only source-checked, explicitly scoped considerations may be shown. Do not infer individual safety, diagnosis, or treatment from an ingredient match.",
+    "regulatory_claim": {
+      "jurisdiction": "Vietnam",
+      "claim": "Có trong Phụ lục 1 TT 24/2019/TT-BYT (Phụ lục 1, STT 99, INS 301).",
+      "verification_status": "source_checked_permitted_substance_level",
+      "source_id": "VN_TT24_2019_CONSOLIDATED_2024_ANNEX_1",
+      "source_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/9/09-vbhn-byt.pdf",
+      "source_locator": "Phụ lục 1, STT 99, INS 301",
+      "use_for_compliance_decision": true,
+      "compliance_decision_scope": "Chi xac nhan phu gia CO trong danh muc duoc phep (Phu luc 1) va co/khong co bang ML theo Phu luc 2A/2B hoac GMP theo Phu luc 3. KHONG tu dong doi chieu muc ML cu the theo dung nhom thuc pham cua san pham (can xac dinh ma nhom thuc pham cua san pham truoc, xem Phu luc 4) - neu khong xac dinh duoc nhom thuc pham san pham, PHAI abstain ve cau hoi 'co vuot ML khong', chi tra loi duoc cau 'phu gia nay co duoc phep dung o VN khong'."
+    },
+    "codex_claim": {
+      "claim": "CXS 192-1995 Table One: 21 quy định theo nhóm thực phẩm; mức tối đa 50–500 mg/kg (6 nhóm); 15 nhóm theo GMP",
+      "source_id": "CODEX_GSFA",
+      "source_url": "https://www.fao.org/gsfaonline/",
+      "verification_status": "source_checked_gsfa_table_one",
+      "source_file": "knowledge_base/sources/raw/external/cxs_192e.pdf",
+      "sha256": "e264ef5142bb19d3ae36dea308f7111e8507ed39e0fca51985d4075af6515220",
+      "extract_file": "knowledge_base/sources/derived/codex_192_gsfa_table_one.json",
+      "codex_codes": [
+        "301"
+      ],
+      "n_food_category_provisions": 21,
+      "pages": [
+        227
+      ],
+      "use_for_compliance_decision": false,
+      "scope": "Đã đối chiếu mã INS với CXS 192-1995 Table One và trích nhóm thực phẩm + mức tối đa. Chỉ dùng để tra mức tối đa khi đã xác định đúng mã nhóm thực phẩm của sản phẩm."
+    },
+    "adi_assessment": {
+      "display_text": "JECFA: ADI không xác định (Not Specified) - an toàn ở mức sử dụng thông thường theo GMP",
+      "numeric_upper_mg_per_kg_bw_day": null,
+      "authority": "JECFA",
+      "source_id": "JECFA_CHEMICAL_2372",
+      "source_url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2372",
+      "source_locator": "SODIUM ASCORBATE — lần đánh giá gần nhất 1981 (file Chemical_2372.html, sha256 d0f8f9e7fb88)",
+      "verification_status": "source_checked",
+      "use_for_numeric_compliance": false,
+      "review_note": "Giá trị lấy từ trang JECFA đã lưu trong KB; chưa đối chiếu độc lập với đánh giá của cơ quan khác.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/jecfa/Chemical_2372.html",
+          "page": 1,
+          "quote": "2,3-Didehydro-L-threo-hexono-1,4-lactone sodium enolate CAS number 134-03-2 INS 301 Functional Class Food Additives ANTIOXIDANT INS matches 301 Evaluations Evaluation year: 1981 ADI: NOT SPECIFIED Comments: Group ADI for ascorbic acid and its sodium, potassium, and calcium salts Meeting: 25 Specs Code: R (1973) Report:&nbsp"
+        }
+      ]
+    },
+    "allergen_assessment": {
+      "groups": [],
+      "possible_groups_if_source_is_allergenic": [],
+      "classification": "not_from_listed_allergen",
+      "verification_status": "assessed_by_identity_against_allergen_lists",
+      "source_ids": [
+        "CODEX_CXS_1_1985",
+        "EU_REG_1169_2011"
+      ],
+      "note": "Muối của acid ascorbic. Không thuộc nhóm nào của hai danh mục.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/cxs_001e.pdf",
+          "page": 6,
+          "quote": "Crustacea and products thereof Crustacea Eggs and products thereof Egg Fish and products thereof Fish Peanuts and products thereof Peanut Milk and products thereof Milk Sesame and products thereof Sesame"
+        },
+        {
+          "source_file": "knowledge_base/sources/raw/external/CELEX_02011R1169_2025.pdf",
+          "page": 36,
+          "quote": "Soybeans and products thereof, except: (a) fully refined soybean oil and fat"
+        }
+      ],
+      "method": "Đối chiếu danh tính hóa học với danh mục dị nguyên phải khai báo (Codex CXS 1 bản 2024; EU 1169/2011 Phụ lục II). Nguồn gốc nguyên liệu suy theo danh tính, chưa kiểm với đặc tả JECFA hay tài liệu nhà sản xuất.",
+      "note_before_review": "Chưa đánh giá nguy cơ dị nguyên của phụ gia này; không được hiểu là 'không có dị nguyên'."
+    },
+    "sources": [
+      {
+        "id": "JECFA_CHEMICAL_2372",
+        "title": "JECFA — SODIUM ASCORBATE",
+        "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2372",
+        "locator": "ADI NOT SPECIFIED"
+      }
+    ]
+  },
+  {
+    "ins_code": "INS 325",
+    "e_number": "E325",
+    "canonical_name_vi": "Natri lactat",
+    "canonical_name_en": "Sodium lactate",
+    "synonyms": [],
+    "function": "Chất điều chỉnh độ acid, chất chống oxy",
+    "adi_value": "JECFA: ADI 'không giới hạn' (Not Limited) - an toàn ở mức sử dụng thông thường theo GMP",
+    "adi_upper": null,
+    "adi_source": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1552",
+    "vn_regulation": "Có trong Phụ lục 1 (danh mục phụ gia được phép sử dụng) của TT 24/2019/TT-BYT (Phụ lục 1, STT 114, INS 325).",
+    "codex_standard": "CODEX_STAN_192_1995",
+    "allergen_groups": [],
+    "contraindications": [],
+    "unverified_legacy_regulatory_claims": {
+      "claims": {},
+      "verification_status": "not_applicable_added_from_primary_sources",
+      "use_for_compliance_decision": false
+    },
+    "unverified_legacy_health_claims": [],
+    "health_considerations": [],
+    "health_claim_policy": "Only source-checked, explicitly scoped considerations may be shown. Do not infer individual safety, diagnosis, or treatment from an ingredient match.",
+    "regulatory_claim": {
+      "jurisdiction": "Vietnam",
+      "claim": "Có trong Phụ lục 1 TT 24/2019/TT-BYT (Phụ lục 1, STT 114, INS 325).",
+      "verification_status": "source_checked_permitted_substance_level",
+      "source_id": "VN_TT24_2019_CONSOLIDATED_2024_ANNEX_1",
+      "source_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/9/09-vbhn-byt.pdf",
+      "source_locator": "Phụ lục 1, STT 114, INS 325",
+      "use_for_compliance_decision": true,
+      "compliance_decision_scope": "Chi xac nhan phu gia CO trong danh muc duoc phep (Phu luc 1) va co/khong co bang ML theo Phu luc 2A/2B hoac GMP theo Phu luc 3. KHONG tu dong doi chieu muc ML cu the theo dung nhom thuc pham cua san pham (can xac dinh ma nhom thuc pham cua san pham truoc, xem Phu luc 4) - neu khong xac dinh duoc nhom thuc pham san pham, PHAI abstain ve cau hoi 'co vuot ML khong', chi tra loi duoc cau 'phu gia nay co duoc phep dung o VN khong'."
+    },
+    "codex_claim": {
+      "claim": "CXS 192-1995 Table One: 15 quy định theo nhóm thực phẩm; 15 nhóm theo GMP",
+      "source_id": "CODEX_GSFA",
+      "source_url": "https://www.fao.org/gsfaonline/",
+      "verification_status": "source_checked_gsfa_table_one",
+      "source_file": "knowledge_base/sources/raw/external/cxs_192e.pdf",
+      "sha256": "e264ef5142bb19d3ae36dea308f7111e8507ed39e0fca51985d4075af6515220",
+      "extract_file": "knowledge_base/sources/derived/codex_192_gsfa_table_one.json",
+      "codex_codes": [
+        "325"
+      ],
+      "n_food_category_provisions": 15,
+      "pages": [
+        233
+      ],
+      "use_for_compliance_decision": false,
+      "scope": "Đã đối chiếu mã INS với CXS 192-1995 Table One và trích nhóm thực phẩm + mức tối đa. Chỉ dùng để tra mức tối đa khi đã xác định đúng mã nhóm thực phẩm của sản phẩm."
+    },
+    "adi_assessment": {
+      "display_text": "JECFA: ADI 'không giới hạn' (Not Limited) - an toàn ở mức sử dụng thông thường theo GMP",
+      "numeric_upper_mg_per_kg_bw_day": null,
+      "authority": "JECFA",
+      "source_id": "JECFA_CHEMICAL_1552",
+      "source_url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1552",
+      "source_locator": "SODIUM LACTATE (solution) — lần đánh giá gần nhất 1974 (file Chemical_1552.html, sha256 ce76907adc81)",
+      "verification_status": "source_checked",
+      "use_for_numeric_compliance": false,
+      "review_note": "Giá trị lấy từ trang JECFA đã lưu trong KB; chưa đối chiếu độc lập với đánh giá của cơ quan khác.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/jecfa/Chemical_1552.html",
+          "page": 1,
+          "quote": "Sodium 2-hydroxypropanoate CAS number 72-17-3 INS 325 Functional Class Food Additives ANTIOXIDANT_SYNERGIST HUMECTANT SYNERGIST THICKENER INS matches 325 Evaluations Evaluation year: 1974 ADI: NOT LIMITED Comments: Neither D(-)-lactic acid nor DL-lactic acid should be used in infant foods Meeting: 18 Specs Code: N Report:&nbsp"
+        }
+      ]
+    },
+    "allergen_assessment": {
+      "groups": [],
+      "possible_groups_if_source_is_allergenic": [],
+      "classification": "not_from_listed_allergen",
+      "verification_status": "assessed_by_identity_against_allergen_lists",
+      "source_ids": [
+        "CODEX_CXS_1_1985",
+        "EU_REG_1169_2011"
+      ],
+      "note": "Muối của acid lactic. Không thuộc nhóm nào của hai danh mục.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/cxs_001e.pdf",
+          "page": 6,
+          "quote": "Crustacea and products thereof Crustacea Eggs and products thereof Egg Fish and products thereof Fish Peanuts and products thereof Peanut Milk and products thereof Milk Sesame and products thereof Sesame"
+        },
+        {
+          "source_file": "knowledge_base/sources/raw/external/CELEX_02011R1169_2025.pdf",
+          "page": 36,
+          "quote": "Soybeans and products thereof, except: (a) fully refined soybean oil and fat"
+        }
+      ],
+      "method": "Đối chiếu danh tính hóa học với danh mục dị nguyên phải khai báo (Codex CXS 1 bản 2024; EU 1169/2011 Phụ lục II). Nguồn gốc nguyên liệu suy theo danh tính, chưa kiểm với đặc tả JECFA hay tài liệu nhà sản xuất.",
+      "note_before_review": "Chưa đánh giá nguy cơ dị nguyên của phụ gia này; không được hiểu là 'không có dị nguyên'."
+    },
+    "sources": [
+      {
+        "id": "JECFA_CHEMICAL_1552",
+        "title": "JECFA — SODIUM LACTATE (solution)",
+        "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1552",
+        "locator": "ADI NOT LIMITED"
+      }
+    ]
+  },
+  {
+    "ins_code": "INS 326",
+    "e_number": "E326",
+    "canonical_name_vi": "Kali lactat",
+    "canonical_name_en": "Potassium lactate",
+    "synonyms": [],
+    "function": "Chất điều chỉnh độ acid, chất chống oxy hóa, chất nhũ hóa, chất làm ẩm",
+    "adi_value": "JECFA: ADI 'không giới hạn' (Not Limited) - an toàn ở mức sử dụng thông thường theo GMP",
+    "adi_upper": null,
+    "adi_source": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2777",
+    "vn_regulation": "Có trong Phụ lục 1 (danh mục phụ gia được phép sử dụng) của TT 24/2019/TT-BYT (Phụ lục 1, STT 115, INS 326).",
+    "codex_standard": "CODEX_STAN_192_1995",
+    "allergen_groups": [],
+    "contraindications": [],
+    "unverified_legacy_regulatory_claims": {
+      "claims": {},
+      "verification_status": "not_applicable_added_from_primary_sources",
+      "use_for_compliance_decision": false
+    },
+    "unverified_legacy_health_claims": [],
+    "health_considerations": [],
+    "health_claim_policy": "Only source-checked, explicitly scoped considerations may be shown. Do not infer individual safety, diagnosis, or treatment from an ingredient match.",
+    "regulatory_claim": {
+      "jurisdiction": "Vietnam",
+      "claim": "Có trong Phụ lục 1 TT 24/2019/TT-BYT (Phụ lục 1, STT 115, INS 326).",
+      "verification_status": "source_checked_permitted_substance_level",
+      "source_id": "VN_TT24_2019_CONSOLIDATED_2024_ANNEX_1",
+      "source_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/9/09-vbhn-byt.pdf",
+      "source_locator": "Phụ lục 1, STT 115, INS 326",
+      "use_for_compliance_decision": true,
+      "compliance_decision_scope": "Chi xac nhan phu gia CO trong danh muc duoc phep (Phu luc 1) va co/khong co bang ML theo Phu luc 2A/2B hoac GMP theo Phu luc 3. KHONG tu dong doi chieu muc ML cu the theo dung nhom thuc pham cua san pham (can xac dinh ma nhom thuc pham cua san pham truoc, xem Phu luc 4) - neu khong xac dinh duoc nhom thuc pham san pham, PHAI abstain ve cau hoi 'co vuot ML khong', chi tra loi duoc cau 'phu gia nay co duoc phep dung o VN khong'."
+    },
+    "codex_claim": {
+      "claim": "CXS 192-1995 Table One: 6 quy định theo nhóm thực phẩm; 6 nhóm theo GMP",
+      "source_id": "CODEX_GSFA",
+      "source_url": "https://www.fao.org/gsfaonline/",
+      "verification_status": "source_checked_gsfa_table_one",
+      "source_file": "knowledge_base/sources/raw/external/cxs_192e.pdf",
+      "sha256": "e264ef5142bb19d3ae36dea308f7111e8507ed39e0fca51985d4075af6515220",
+      "extract_file": "knowledge_base/sources/derived/codex_192_gsfa_table_one.json",
+      "codex_codes": [
+        "326"
+      ],
+      "n_food_category_provisions": 6,
+      "pages": [
+        211
+      ],
+      "use_for_compliance_decision": false,
+      "scope": "Đã đối chiếu mã INS với CXS 192-1995 Table One và trích nhóm thực phẩm + mức tối đa. Chỉ dùng để tra mức tối đa khi đã xác định đúng mã nhóm thực phẩm của sản phẩm."
+    },
+    "adi_assessment": {
+      "display_text": "JECFA: ADI 'không giới hạn' (Not Limited) - an toàn ở mức sử dụng thông thường theo GMP",
+      "numeric_upper_mg_per_kg_bw_day": null,
+      "authority": "JECFA",
+      "source_id": "JECFA_CHEMICAL_2777",
+      "source_url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2777",
+      "source_locator": "POTASSIUM LACTATE (solution) — lần đánh giá gần nhất 1974 (file Chemical_2777.html, sha256 7a788953a1e2)",
+      "verification_status": "source_checked",
+      "use_for_numeric_compliance": false,
+      "review_note": "Giá trị lấy từ trang JECFA đã lưu trong KB; chưa đối chiếu độc lập với đánh giá của cơ quan khác.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/jecfa/Chemical_2777.html",
+          "page": 1,
+          "quote": "Potassium 2-hydroxypropanoate CAS number 996-31-6 INS 326 Functional Class Food Additives ANTIOXIDANT_SYNERGIST SYNERGIST INS matches 326 Evaluations Evaluation year: 1974 ADI: NOT LIMITED Comments: Neither D(-)-lactic acid nor DL-lactic acid should be used in infant foods Meeting: 18 Specs Code: N Report:&nbsp"
+        }
+      ]
+    },
+    "allergen_assessment": {
+      "groups": [],
+      "possible_groups_if_source_is_allergenic": [],
+      "classification": "not_from_listed_allergen",
+      "verification_status": "assessed_by_identity_against_allergen_lists",
+      "source_ids": [
+        "CODEX_CXS_1_1985",
+        "EU_REG_1169_2011"
+      ],
+      "note": "Muối của acid lactic. Không thuộc nhóm nào của hai danh mục.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/cxs_001e.pdf",
+          "page": 6,
+          "quote": "Crustacea and products thereof Crustacea Eggs and products thereof Egg Fish and products thereof Fish Peanuts and products thereof Peanut Milk and products thereof Milk Sesame and products thereof Sesame"
+        },
+        {
+          "source_file": "knowledge_base/sources/raw/external/CELEX_02011R1169_2025.pdf",
+          "page": 36,
+          "quote": "Soybeans and products thereof, except: (a) fully refined soybean oil and fat"
+        }
+      ],
+      "method": "Đối chiếu danh tính hóa học với danh mục dị nguyên phải khai báo (Codex CXS 1 bản 2024; EU 1169/2011 Phụ lục II). Nguồn gốc nguyên liệu suy theo danh tính, chưa kiểm với đặc tả JECFA hay tài liệu nhà sản xuất.",
+      "note_before_review": "Chưa đánh giá nguy cơ dị nguyên của phụ gia này; không được hiểu là 'không có dị nguyên'."
+    },
+    "sources": [
+      {
+        "id": "JECFA_CHEMICAL_2777",
+        "title": "JECFA — POTASSIUM LACTATE (solution)",
+        "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2777",
+        "locator": "ADI NOT LIMITED"
+      }
+    ]
+  },
+  {
+    "ins_code": "INS 334",
+    "e_number": "E334",
+    "canonical_name_vi": "Acid tartaric, L(+)-",
+    "canonical_name_en": "Tartaric acid, L(+)-",
+    "synonyms": [],
+    "function": "Chất điều chỉnh độ acid, chất tạo phức kim loại, chất chống oxi hóa, chất điều vị",
+    "adi_value": "JECFA (đánh giá 2017): 0-30 mg/kg bw",
+    "adi_upper": 30.0,
+    "adi_source": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/4746",
+    "vn_regulation": "Có trong Phụ lục 1 (danh mục phụ gia được phép sử dụng) của TT 24/2019/TT-BYT (Phụ lục 1, STT 125, INS 334).",
+    "codex_standard": "CODEX_STAN_192_1995",
+    "allergen_groups": [],
+    "contraindications": [],
+    "unverified_legacy_regulatory_claims": {
+      "claims": {},
+      "verification_status": "not_applicable_added_from_primary_sources",
+      "use_for_compliance_decision": false
+    },
+    "unverified_legacy_health_claims": [],
+    "health_considerations": [],
+    "health_claim_policy": "Only source-checked, explicitly scoped considerations may be shown. Do not infer individual safety, diagnosis, or treatment from an ingredient match.",
+    "regulatory_claim": {
+      "jurisdiction": "Vietnam",
+      "claim": "Có trong Phụ lục 1 TT 24/2019/TT-BYT (Phụ lục 1, STT 125, INS 334).",
+      "verification_status": "source_checked_permitted_substance_level",
+      "source_id": "VN_TT24_2019_CONSOLIDATED_2024_ANNEX_1",
+      "source_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/9/09-vbhn-byt.pdf",
+      "source_locator": "Phụ lục 1, STT 125, INS 334",
+      "use_for_compliance_decision": true,
+      "compliance_decision_scope": "Chi xac nhan phu gia CO trong danh muc duoc phep (Phu luc 1) va co/khong co bang ML theo Phu luc 2A/2B hoac GMP theo Phu luc 3. KHONG tu dong doi chieu muc ML cu the theo dung nhom thuc pham cua san pham (can xac dinh ma nhom thuc pham cua san pham truoc, xem Phu luc 4) - neu khong xac dinh duoc nhom thuc pham san pham, PHAI abstain ve cau hoi 'co vuot ML khong', chi tra loi duoc cau 'phu gia nay co duoc phep dung o VN khong'."
+    },
+    "codex_claim": {
+      "claim": "CXS 192-1995 Table One: 63 quy định theo nhóm thực phẩm; mức tối đa 100–30000 mg/kg (62 nhóm); 1 nhóm theo GMP",
+      "source_id": "CODEX_GSFA",
+      "source_url": "https://www.fao.org/gsfaonline/",
+      "verification_status": "source_checked_gsfa_table_one",
+      "source_file": "knowledge_base/sources/raw/external/cxs_192e.pdf",
+      "sha256": "e264ef5142bb19d3ae36dea308f7111e8507ed39e0fca51985d4075af6515220",
+      "extract_file": "knowledge_base/sources/derived/codex_192_gsfa_table_one.json",
+      "codex_codes": [
+        "334"
+      ],
+      "n_food_category_provisions": 63,
+      "pages": [
+        254,
+        255,
+        256
+      ],
+      "use_for_compliance_decision": false,
+      "scope": "Đã đối chiếu mã INS với CXS 192-1995 Table One và trích nhóm thực phẩm + mức tối đa. Chỉ dùng để tra mức tối đa khi đã xác định đúng mã nhóm thực phẩm của sản phẩm."
+    },
+    "adi_assessment": {
+      "display_text": "JECFA (đánh giá 2017): 0-30 mg/kg bw",
+      "numeric_upper_mg_per_kg_bw_day": 30.0,
+      "authority": "JECFA",
+      "source_id": "JECFA_CHEMICAL_4746",
+      "source_url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/4746",
+      "source_locator": "L(+)-TARTARIC ACID — lần đánh giá gần nhất 2017 (file Chemical_4746.html, sha256 3cf0021bf9cb)",
+      "verification_status": "source_checked",
+      "use_for_numeric_compliance": true,
+      "review_note": "Giá trị lấy từ trang JECFA đã lưu trong KB; chưa đối chiếu độc lập với đánh giá của cơ quan khác.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/jecfa/Chemical_4746.html",
+          "page": 1,
+          "quote": "9-4 JECFA number 621 INS 334 Functional Class Flavouring Agent FLAVOURING_AGENTFood Additives ACID ANTIOXIDANT_SYNERGIST SEQUESTRANT SYNERGIST INS matches 334 Evaluations Evaluation year: 2017 ADI: 0-30 mg/kg bw Comments: At the 84th JECFA meeting the Committee concluded that the group ADI for L(+)-tartaric acid and its sodium, potassium, potassium sodium salts should also include metatartaric acid"
+        }
+      ]
+    },
+    "allergen_assessment": {
+      "groups": [],
+      "possible_groups_if_source_is_allergenic": [],
+      "classification": "not_from_listed_allergen",
+      "verification_status": "assessed_by_identity_against_allergen_lists",
+      "source_ids": [
+        "CODEX_CXS_1_1985",
+        "EU_REG_1169_2011"
+      ],
+      "note": "Acid tartaric. Không thuộc nhóm nào của hai danh mục.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/cxs_001e.pdf",
+          "page": 6,
+          "quote": "Crustacea and products thereof Crustacea Eggs and products thereof Egg Fish and products thereof Fish Peanuts and products thereof Peanut Milk and products thereof Milk Sesame and products thereof Sesame"
+        },
+        {
+          "source_file": "knowledge_base/sources/raw/external/CELEX_02011R1169_2025.pdf",
+          "page": 36,
+          "quote": "Soybeans and products thereof, except: (a) fully refined soybean oil and fat"
+        }
+      ],
+      "method": "Đối chiếu danh tính hóa học với danh mục dị nguyên phải khai báo (Codex CXS 1 bản 2024; EU 1169/2011 Phụ lục II). Nguồn gốc nguyên liệu suy theo danh tính, chưa kiểm với đặc tả JECFA hay tài liệu nhà sản xuất.",
+      "note_before_review": "Chưa đánh giá nguy cơ dị nguyên của phụ gia này; không được hiểu là 'không có dị nguyên'."
+    },
+    "sources": [
+      {
+        "id": "JECFA_CHEMICAL_4746",
+        "title": "JECFA — L(+)-TARTARIC ACID",
+        "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/4746",
+        "locator": "ADI 0-30 mg/kg bw"
+      }
+    ]
+  },
+  {
+    "ins_code": "INS 435",
+    "e_number": "E435",
+    "canonical_name_vi": "Polyoxyethylen (20) sorbitan monostearat",
+    "canonical_name_en": "Polyoxyethylene (20) sorbitan monostearate",
+    "synonyms": [],
+    "function": "Chất nhũ hóa, chất ổn định",
+    "adi_value": "JECFA (đánh giá 2026): Group ADI of 0-25 mg/kg bw as total polyoxyethylene (20) sorbitan esters",
+    "adi_upper": null,
+    "adi_source": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3585",
+    "vn_regulation": "Có trong Phụ lục 1 (danh mục phụ gia được phép sử dụng) của TT 24/2019/TT-BYT (Phụ lục 1, STT 189, INS 435).",
+    "codex_standard": "CODEX_STAN_192_1995",
+    "allergen_groups": [],
+    "contraindications": [],
+    "unverified_legacy_regulatory_claims": {
+      "claims": {},
+      "verification_status": "not_applicable_added_from_primary_sources",
+      "use_for_compliance_decision": false
+    },
+    "unverified_legacy_health_claims": [],
+    "health_considerations": [],
+    "health_claim_policy": "Only source-checked, explicitly scoped considerations may be shown. Do not infer individual safety, diagnosis, or treatment from an ingredient match.",
+    "regulatory_claim": {
+      "jurisdiction": "Vietnam",
+      "claim": "Có trong Phụ lục 1 TT 24/2019/TT-BYT (Phụ lục 1, STT 189, INS 435).",
+      "verification_status": "source_checked_permitted_substance_level",
+      "source_id": "VN_TT24_2019_CONSOLIDATED_2024_ANNEX_1",
+      "source_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/9/09-vbhn-byt.pdf",
+      "source_locator": "Phụ lục 1, STT 189, INS 435",
+      "use_for_compliance_decision": true,
+      "compliance_decision_scope": "Chi xac nhan phu gia CO trong danh muc duoc phep (Phu luc 1) va co/khong co bang ML theo Phu luc 2A/2B hoac GMP theo Phu luc 3. KHONG tu dong doi chieu muc ML cu the theo dung nhom thuc pham cua san pham (can xac dinh ma nhom thuc pham cua san pham truoc, xem Phu luc 4) - neu khong xac dinh duoc nhom thuc pham san pham, PHAI abstain ve cau hoi 'co vuot ML khong', chi tra loi duoc cau 'phu gia nay co duoc phep dung o VN khong'."
+    },
+    "codex_claim": {
+      "claim": "CXS 192-1995 Table One: 57 quy định theo nhóm thực phẩm; mức tối đa 10–25000 mg/kg (57 nhóm)",
+      "source_id": "CODEX_GSFA",
+      "source_url": "https://www.fao.org/gsfaonline/",
+      "verification_status": "source_checked_gsfa_table_one",
+      "source_file": "knowledge_base/sources/raw/external/cxs_192e.pdf",
+      "sha256": "e264ef5142bb19d3ae36dea308f7111e8507ed39e0fca51985d4075af6515220",
+      "extract_file": "knowledge_base/sources/derived/codex_192_gsfa_table_one.json",
+      "codex_codes": [
+        "435"
+      ],
+      "n_food_category_provisions": 57,
+      "pages": [
+        204,
+        205
+      ],
+      "use_for_compliance_decision": false,
+      "scope": "Đã đối chiếu mã INS với CXS 192-1995 Table One và trích nhóm thực phẩm + mức tối đa. Chỉ dùng để tra mức tối đa khi đã xác định đúng mã nhóm thực phẩm của sản phẩm."
+    },
+    "adi_assessment": {
+      "display_text": "JECFA (đánh giá 2026): Group ADI of 0-25 mg/kg bw as total polyoxyethylene (20) sorbitan esters",
+      "numeric_upper_mg_per_kg_bw_day": null,
+      "authority": "JECFA",
+      "source_id": "JECFA_CHEMICAL_3585",
+      "source_url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3585",
+      "source_locator": "POLYOXYETHYLENE (20) SORBITAN MONOSTEARATE — lần đánh giá gần nhất 2026 (file Chemical_3585.html, sha256 a3d6e45ea315)",
+      "verification_status": "source_checked",
+      "use_for_numeric_compliance": false,
+      "review_note": "Giá trị lấy từ trang JECFA đã lưu trong KB; chưa đối chiếu độc lập với đánh giá của cơ quan khác.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/jecfa/Chemical_3585.html",
+          "page": 1,
+          "quote": "Evaluation year: 2026 ADI: Group ADI of 0-25 mg/kg bw as total polyoxyethylene (20) sorbitan esters"
+        }
+      ]
+    },
+    "allergen_assessment": {
+      "groups": [],
+      "possible_groups_if_source_is_allergenic": [],
+      "classification": "not_from_listed_allergen",
+      "verification_status": "assessed_by_identity_against_allergen_lists",
+      "source_ids": [
+        "CODEX_CXS_1_1985",
+        "EU_REG_1169_2011"
+      ],
+      "note": "Nếu acid béo/glycerol lấy từ dầu đậu nành tinh luyện hoàn toàn thì được miễn theo Phụ lục II mục 6(a) và chú thích (1) (sản phẩm của dầu đậu nành tinh luyện, nếu quá trình chế biến không làm tăng tính gây dị ứng). Nguồn dầu khác (cọ, hướng dương...) không thuộc danh mục.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/CELEX_02011R1169_2025.pdf",
+          "page": 36,
+          "quote": "Soybeans and products thereof, except: (a) fully refined soybean oil and fat"
+        },
+        {
+          "source_file": "knowledge_base/sources/raw/external/CELEX_02011R1169_2025.pdf",
+          "page": 36,
+          "quote": "And the products thereof, in so far as the process that they have undergone is not likely to increase the level of allergenicity assessed by the Authority for the relevant product from which they originated."
+        }
+      ],
+      "method": "Đối chiếu danh tính hóa học với danh mục dị nguyên phải khai báo (Codex CXS 1 bản 2024; EU 1169/2011 Phụ lục II). Nguồn gốc nguyên liệu suy theo danh tính, chưa kiểm với đặc tả JECFA hay tài liệu nhà sản xuất.",
+      "note_before_review": "Chưa đánh giá nguy cơ dị nguyên của phụ gia này; không được hiểu là 'không có dị nguyên'."
+    },
+    "sources": [
+      {
+        "id": "JECFA_CHEMICAL_3585",
+        "title": "JECFA — POLYOXYETHYLENE (20) SORBITAN MONOSTEARATE",
+        "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3585",
+        "locator": "ADI Group ADI of 0-25 mg/kg bw as total polyoxyethylene (20) sorbitan esters"
+      }
+    ]
+  },
+  {
+    "ins_code": "INS 509",
+    "e_number": "E509",
+    "canonical_name_vi": "Calci clorid",
+    "canonical_name_en": "Calcium chloride",
+    "synonyms": [],
+    "function": "Chất làm rắn chắc, chất ổn định, chất làm dày",
+    "adi_value": "JECFA: ADI 'không giới hạn' (Not Limited) - an toàn ở mức sử dụng thông thường theo GMP",
+    "adi_upper": null,
+    "adi_source": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/458",
+    "vn_regulation": "Có trong Phụ lục 1 (danh mục phụ gia được phép sử dụng) của TT 24/2019/TT-BYT (Phụ lục 1, STT 259, INS 509).",
+    "codex_standard": "CODEX_STAN_192_1995",
+    "allergen_groups": [],
+    "contraindications": [],
+    "unverified_legacy_regulatory_claims": {
+      "claims": {},
+      "verification_status": "not_applicable_added_from_primary_sources",
+      "use_for_compliance_decision": false
+    },
+    "unverified_legacy_health_claims": [],
+    "health_considerations": [],
+    "health_claim_policy": "Only source-checked, explicitly scoped considerations may be shown. Do not infer individual safety, diagnosis, or treatment from an ingredient match.",
+    "regulatory_claim": {
+      "jurisdiction": "Vietnam",
+      "claim": "Có trong Phụ lục 1 TT 24/2019/TT-BYT (Phụ lục 1, STT 259, INS 509).",
+      "verification_status": "source_checked_permitted_substance_level",
+      "source_id": "VN_TT24_2019_CONSOLIDATED_2024_ANNEX_1",
+      "source_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/9/09-vbhn-byt.pdf",
+      "source_locator": "Phụ lục 1, STT 259, INS 509",
+      "use_for_compliance_decision": true,
+      "compliance_decision_scope": "Chi xac nhan phu gia CO trong danh muc duoc phep (Phu luc 1) va co/khong co bang ML theo Phu luc 2A/2B hoac GMP theo Phu luc 3. KHONG tu dong doi chieu muc ML cu the theo dung nhom thuc pham cua san pham (can xac dinh ma nhom thuc pham cua san pham truoc, xem Phu luc 4) - neu khong xac dinh duoc nhom thuc pham san pham, PHAI abstain ve cau hoi 'co vuot ML khong', chi tra loi duoc cau 'phu gia nay co duoc phep dung o VN khong'."
+    },
+    "codex_claim": {
+      "claim": "CXS 192-1995 Table One: 15 quy định theo nhóm thực phẩm; 15 nhóm theo GMP",
+      "source_id": "CODEX_GSFA",
+      "source_url": "https://www.fao.org/gsfaonline/",
+      "verification_status": "source_checked_gsfa_table_one",
+      "source_file": "knowledge_base/sources/raw/external/cxs_192e.pdf",
+      "sha256": "e264ef5142bb19d3ae36dea308f7111e8507ed39e0fca51985d4075af6515220",
+      "extract_file": "knowledge_base/sources/derived/codex_192_gsfa_table_one.json",
+      "codex_codes": [
+        "509"
+      ],
+      "n_food_category_provisions": 15,
+      "pages": [
+        109
+      ],
+      "use_for_compliance_decision": false,
+      "scope": "Đã đối chiếu mã INS với CXS 192-1995 Table One và trích nhóm thực phẩm + mức tối đa. Chỉ dùng để tra mức tối đa khi đã xác định đúng mã nhóm thực phẩm của sản phẩm."
+    },
+    "adi_assessment": {
+      "display_text": "JECFA: ADI 'không giới hạn' (Not Limited) - an toàn ở mức sử dụng thông thường theo GMP",
+      "numeric_upper_mg_per_kg_bw_day": null,
+      "authority": "JECFA",
+      "source_id": "JECFA_CHEMICAL_458",
+      "source_url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/458",
+      "source_locator": "CALCIUM CHLORIDE — lần đánh giá gần nhất 1973 (file Chemical_458.html, sha256 7495e7d2a156)",
+      "verification_status": "source_checked",
+      "use_for_numeric_compliance": false,
+      "review_note": "Giá trị lấy từ trang JECFA đã lưu trong KB; chưa đối chiếu độc lập với đánh giá của cơ quan khác.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/jecfa/Chemical_458.html",
+          "page": 1,
+          "quote": "uttons Share to Print Print Overview Chemical Names Calcium chloride CAS number 10043-52-4 INS 509 Functional Class Food Additives FIRMING_AGENT INS matches 509 Evaluations Evaluation year: 1973 ADI: NOT LIMITED Meeting: 17 Specs Code: R (1975) Report:&nbsp"
+        }
+      ]
+    },
+    "allergen_assessment": {
+      "groups": [],
+      "possible_groups_if_source_is_allergenic": [],
+      "classification": "not_from_listed_allergen",
+      "verification_status": "assessed_by_identity_against_allergen_lists",
+      "source_ids": [
+        "CODEX_CXS_1_1985",
+        "EU_REG_1169_2011"
+      ],
+      "note": "Muối vô cơ. Không thuộc nhóm nào của hai danh mục.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/cxs_001e.pdf",
+          "page": 6,
+          "quote": "Crustacea and products thereof Crustacea Eggs and products thereof Egg Fish and products thereof Fish Peanuts and products thereof Peanut Milk and products thereof Milk Sesame and products thereof Sesame"
+        },
+        {
+          "source_file": "knowledge_base/sources/raw/external/CELEX_02011R1169_2025.pdf",
+          "page": 36,
+          "quote": "Soybeans and products thereof, except: (a) fully refined soybean oil and fat"
+        }
+      ],
+      "method": "Đối chiếu danh tính hóa học với danh mục dị nguyên phải khai báo (Codex CXS 1 bản 2024; EU 1169/2011 Phụ lục II). Nguồn gốc nguyên liệu suy theo danh tính, chưa kiểm với đặc tả JECFA hay tài liệu nhà sản xuất.",
+      "note_before_review": "Chưa đánh giá nguy cơ dị nguyên của phụ gia này; không được hiểu là 'không có dị nguyên'."
+    },
+    "sources": [
+      {
+        "id": "JECFA_CHEMICAL_458",
+        "title": "JECFA — CALCIUM CHLORIDE",
+        "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/458",
+        "locator": "ADI NOT LIMITED"
+      }
+    ]
+  },
+  {
+    "ins_code": "INS 524",
+    "e_number": "E524",
+    "canonical_name_vi": "Natri hydroxyd",
+    "canonical_name_en": "Sodium hydroxide",
+    "synonyms": [],
+    "function": "Chất điều chỉnh độ acid",
+    "adi_value": "JECFA: ADI 'không giới hạn' (Not Limited) - an toàn ở mức sử dụng thông thường theo GMP",
+    "adi_upper": null,
+    "adi_source": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3939",
+    "vn_regulation": "Có trong Phụ lục 1 (danh mục phụ gia được phép sử dụng) của TT 24/2019/TT-BYT (Phụ lục 1, STT 270, INS 524).",
+    "codex_standard": "CODEX_STAN_192_1995",
+    "allergen_groups": [],
+    "contraindications": [],
+    "unverified_legacy_regulatory_claims": {
+      "claims": {},
+      "verification_status": "not_applicable_added_from_primary_sources",
+      "use_for_compliance_decision": false
+    },
+    "unverified_legacy_health_claims": [],
+    "health_considerations": [],
+    "health_claim_policy": "Only source-checked, explicitly scoped considerations may be shown. Do not infer individual safety, diagnosis, or treatment from an ingredient match.",
+    "regulatory_claim": {
+      "jurisdiction": "Vietnam",
+      "claim": "Có trong Phụ lục 1 TT 24/2019/TT-BYT (Phụ lục 1, STT 270, INS 524).",
+      "verification_status": "source_checked_permitted_substance_level",
+      "source_id": "VN_TT24_2019_CONSOLIDATED_2024_ANNEX_1",
+      "source_url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/9/09-vbhn-byt.pdf",
+      "source_locator": "Phụ lục 1, STT 270, INS 524",
+      "use_for_compliance_decision": true,
+      "compliance_decision_scope": "Chi xac nhan phu gia CO trong danh muc duoc phep (Phu luc 1) va co/khong co bang ML theo Phu luc 2A/2B hoac GMP theo Phu luc 3. KHONG tu dong doi chieu muc ML cu the theo dung nhom thuc pham cua san pham (can xac dinh ma nhom thuc pham cua san pham truoc, xem Phu luc 4) - neu khong xac dinh duoc nhom thuc pham san pham, PHAI abstain ve cau hoi 'co vuot ML khong', chi tra loi duoc cau 'phu gia nay co duoc phep dung o VN khong'."
+    },
+    "codex_claim": {
+      "claim": "CXS 192-1995 Table One: 8 quy định theo nhóm thực phẩm; mức tối đa 2000–2000 mg/kg (2 nhóm); 6 nhóm theo GMP",
+      "source_id": "CODEX_GSFA",
+      "source_url": "https://www.fao.org/gsfaonline/",
+      "verification_status": "source_checked_gsfa_table_one",
+      "source_file": "knowledge_base/sources/raw/external/cxs_192e.pdf",
+      "sha256": "e264ef5142bb19d3ae36dea308f7111e8507ed39e0fca51985d4075af6515220",
+      "extract_file": "knowledge_base/sources/derived/codex_192_gsfa_table_one.json",
+      "codex_codes": [
+        "524"
+      ],
+      "n_food_category_provisions": 8,
+      "pages": [
+        233
+      ],
+      "use_for_compliance_decision": false,
+      "scope": "Đã đối chiếu mã INS với CXS 192-1995 Table One và trích nhóm thực phẩm + mức tối đa. Chỉ dùng để tra mức tối đa khi đã xác định đúng mã nhóm thực phẩm của sản phẩm."
+    },
+    "adi_assessment": {
+      "display_text": "JECFA: ADI 'không giới hạn' (Not Limited) - an toàn ở mức sử dụng thông thường theo GMP",
+      "numeric_upper_mg_per_kg_bw_day": null,
+      "authority": "JECFA",
+      "source_id": "JECFA_CHEMICAL_3939",
+      "source_url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3939",
+      "source_locator": "SODIUM HYDROXIDE — lần đánh giá gần nhất 1965 (file Chemical_3939.html, sha256 a9f847d5d317)",
+      "verification_status": "source_checked",
+      "use_for_numeric_compliance": false,
+      "review_note": "Giá trị lấy từ trang JECFA đã lưu trong KB; chưa đối chiếu độc lập với đánh giá của cơ quan khác.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/jecfa/Chemical_3939.html",
+          "page": 1,
+          "quote": "SODIUM HYDRATE CAS number 1310-73-2 INS 524 Functional Class Food Additives ACIDITY_REGULATOR INS matches 524 Evaluations Evaluation year: 1965 ADI: NOT LIMITED Meeting: 09 Specs Code: R (1975) Report:&nbsp"
+        }
+      ]
+    },
+    "allergen_assessment": {
+      "groups": [],
+      "possible_groups_if_source_is_allergenic": [],
+      "classification": "not_from_listed_allergen",
+      "verification_status": "assessed_by_identity_against_allergen_lists",
+      "source_ids": [
+        "CODEX_CXS_1_1985",
+        "EU_REG_1169_2011"
+      ],
+      "note": "Kiềm vô cơ (natri hydroxit). Không thuộc nhóm nào của hai danh mục.",
+      "evidence": [
+        {
+          "source_file": "knowledge_base/sources/raw/external/cxs_001e.pdf",
+          "page": 6,
+          "quote": "Crustacea and products thereof Crustacea Eggs and products thereof Egg Fish and products thereof Fish Peanuts and products thereof Peanut Milk and products thereof Milk Sesame and products thereof Sesame"
+        },
+        {
+          "source_file": "knowledge_base/sources/raw/external/CELEX_02011R1169_2025.pdf",
+          "page": 36,
+          "quote": "Soybeans and products thereof, except: (a) fully refined soybean oil and fat"
+        }
+      ],
+      "method": "Đối chiếu danh tính hóa học với danh mục dị nguyên phải khai báo (Codex CXS 1 bản 2024; EU 1169/2011 Phụ lục II). Nguồn gốc nguyên liệu suy theo danh tính, chưa kiểm với đặc tả JECFA hay tài liệu nhà sản xuất.",
+      "note_before_review": "Chưa đánh giá nguy cơ dị nguyên của phụ gia này; không được hiểu là 'không có dị nguyên'."
+    },
+    "sources": [
+      {
+        "id": "JECFA_CHEMICAL_3939",
+        "title": "JECFA — SODIUM HYDROXIDE",
+        "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3939",
+        "locator": "ADI NOT LIMITED"
+      }
+    ]
   }
 ]

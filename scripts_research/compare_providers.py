@@ -33,7 +33,7 @@ from modules.benchmark_manifest import (  # noqa: E402
     get_default_eval_benchmark_path,
     is_evaluation_eligible,
 )
-from modules.evaluation import evaluate_config, format_results_table  # noqa: E402
+from modules.evaluation import evaluate_config, format_results_table, is_answer_refusal  # noqa: E402
 
 DATA_DIR = PROJECT_ROOT / "data"
 PROVIDERS = ("gemini", "ollama")
@@ -59,6 +59,10 @@ def _load_jsonl(path):
 
 
 def _good(record):
+    # Câu bị cổng nguồn chặn (answer_refused_no_source) là dự đoán HỢP LỆ: nhãn do bộ luật quyết định, câu trả lời tính
+    # là không có — giống run_evaluation.py. Loại chúng sẽ bỏ đúng những câu khó (phần lớn câu ABSTAIN) và làm lệch tập so sánh.
+    if is_answer_refusal(record):
+        return True
     return not record.get("error") and bool(str(record.get("answer", "")).strip())
 
 

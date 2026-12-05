@@ -1,0 +1,11 @@
+{
+  "extractor_version": "name_code_extract_v1",
+  "split": "test",
+  "dev_fraction": 0.5,
+  "n_images": 181,
+  "n_pairs": 71,
+  "rejected_occurrences": {
+    "khong_co_ten_chat": 1254,
+    "ma_ngoai_danh_muc": 2
+  }
+}

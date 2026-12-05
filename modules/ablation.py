@@ -115,7 +115,7 @@ def _rule_label(linked_results, mentions, persona, question, perception_confiden
 
 def run_knowledge_source_ablation(benchmark_rows, kb_additives, personas_dict,
                                   hazards_list, fndds_list, off_products,
-                                  excluded_sources=None):
+                                  excluded_sources=None, progress=None):
     """
     Ablation bỏ từng nguồn tri thức (Leave-One-Out) trên TẦNG LUẬT với văn bản nhãn chuẩn.
 
@@ -124,10 +124,9 @@ def run_knowledge_source_ablation(benchmark_rows, kb_additives, personas_dict,
     Ablation có LLM (câu trả lời, trích dẫn) phải chạy bằng generate_predictions.py với nguồn tương ứng bị tắt.
     """
     from modules.pipeline import (
-        check_food_hazards,
-        evaluate_nutritional_risk,
-        cross_reference_openfoodfacts,
-        link_all_mentions,
+        build_persona_from_benchmark_record,
+        guardrail_status_to_safety_label,
+        run_grounded_pipeline,
     )
     from modules.ocr_extractor import parse_ingredients_from_ocr
 
@@ -139,20 +138,33 @@ def run_knowledge_source_ablation(benchmark_rows, kb_additives, personas_dict,
     active_fndds = [] if "fndds_nutrition" in excluded else fndds_list
     active_off = [] if "openfoodfacts" in excluded else off_products
 
-    for row in benchmark_rows:
-        persona = personas_dict.get(row.get("persona_id"), {}) or {}
-        ingredients_text = row.get("product_ingredients", "")
+    # Hồ sơ dựng giống hệt đánh giá chính (persona tổng hợp CKD, tiểu đường + huyết áp...), không tra thẳng persona_id
+    persona_list = list(personas_dict.values()) if isinstance(personas_dict, dict) else list(personas_dict or [])
+
+    for idx, row in enumerate(benchmark_rows, 1):
+        if progress is not None:
+            progress(idx, len(benchmark_rows))
+        ingredients_text = str(row.get("product_ingredients") or "").strip()
         product_name = row.get("product_name", "")
         question = row.get("question", "")
-        if not ingredients_text.strip():
+        if not ingredients_text:
             continue
+        persona = build_persona_from_benchmark_record(row, persona_list)
+        label_text = ingredients_text if ingredients_text.casefold().startswith(("thành phần", "ingredients")) \
+            else f"Thành phần: {ingredients_text}"
 
-        mentions = parse_ingredients_from_ocr(f"Thành phần: {ingredients_text}", include_allergen_statements=True)
-        linked_results = link_all_mentions(mentions, active_additives)
-        evaluation, pred_label = _rule_label(linked_results, mentions, persona, question, 1.0)
-        detected_hazards = check_food_hazards(product_name, mentions, active_hazards)
-        matched_fndds, nutri_warnings, _ = evaluate_nutritional_risk(product_name, active_fndds, persona)
-        cross_reference_openfoodfacts(product_name, mentions, active_off)
+        # Cùng đường chạy với Cấu hình B ở tầng luật (calibrate_confidence.py): QA động, luật dinh dưỡng theo nhãn,
+        # độ tin cậy 1,0, không truy xuất đoạn, không gọi LLM. Chỉ khác: nguồn bị tắt được thay bằng danh sách rỗng.
+        mentions = parse_ingredients_from_ocr(label_text, include_allergen_statements=True)
+        g = run_grounded_pipeline(
+            mentions, 1.0, product_name, persona, question,
+            active_additives, active_hazards, active_fndds, active_off,
+            generate_answer=False, passage_retrieval_enabled=False, label_text=label_text,
+        )
+        evaluation = g["evaluation"]
+        pred_label = guardrail_status_to_safety_label(evaluation.get("status"))
+        detected_hazards = g.get("detected_hazards") or []
+        matched_fndds = g.get("matched_fndds")
 
         gold = _gold_label(row)
         results.append({
@@ -164,6 +176,8 @@ def run_knowledge_source_ablation(benchmark_rows, kb_additives, personas_dict,
             "safety_match": (pred_label == gold) if gold else None,
             "hazards_detected_count": len(detected_hazards),
             "nutrition_matched": bool(matched_fndds),
+            # FNDDS chỉ là ước tính "thực phẩm tương tự", không được đổi nhãn (NUTRITION_ESTIMATE_CHANGES_LABEL)
+            "nutrition_is_estimate": bool(matched_fndds) and bool(matched_fndds.get("is_estimate", True)),
         })
 
     valid_matches = [r["safety_match"] for r in results if r["safety_match"] is not None]

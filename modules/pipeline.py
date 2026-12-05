@@ -32,7 +32,6 @@ from copy import deepcopy
 import pandas as pd
 from modules.ocr_extractor import (
     extract_with_paddle_ocr,
-    get_ground_truth_sample,
     run_perception,
     is_paddleocr_available
 )
@@ -41,6 +40,7 @@ from modules.foodon import enrich_additive_foodon_curie, load_foodon_entities
 from modules import abstention
 from modules import dynamic_qa
 from modules import infant_rules
+from modules import label_absence
 from modules import llm_keys
 from modules.benchmark import validate_citations, canonicalize_citation, is_recognized_citation, extract_citations
 from modules.hybrid_retriever import foodontorag_4agent_linking
@@ -851,6 +851,8 @@ _PRODUCT_CATEGORY_MAP = {
     "kem": ("ices and desserts", ["ice cream", "kem", "dessert", "frozen"]),
     "sauce": ("soups, broths, sauces and condiments", ["sauce", "nước sốt", "condiment", "gia vị"]),
     "nước sốt": ("soups, broths, sauces and condiments", ["sauce", "nước sốt", "condiment"]),
+    "xốt": ("soups, broths, sauces and condiments", ["sauce", "dressing", "mayonnaise", "condiment"]),
+    "sốt": ("soups, broths, sauces and condiments", ["sauce", "dressing", "mayonnaise", "condiment"]),
     "nut": ("nuts, nut products and seeds", ["nut", "peanut", "almond", "cashew", "đậu phộng", "hạt"]),
     "snack": ("prepared dishes and snacks", ["snack", "chip", "cracker"]),
 }
@@ -860,7 +862,8 @@ _HAZARD_INGREDIENT_MAP = {
     "egg": ["trứng", "egg"],
     "soy": ["đậu nành", "soy", "soya", "lecithin", "322"],
     "peanut": ["đậu phộng", "peanut", "lạc"],
-    "nut": ["hạnh nhân", "hạt", "almond", "walnut", "cashew", "óc chó", "điều"],
+    "nut": ["hạnh nhân", "hạt điều", "hạt dẻ", "óc chó", "hạt mắc ca", "macca", "hạt phỉ",
+            "almond", "walnut", "cashew", "hazelnut", "pistachio"],
     "gluten": ["gluten", "bột mì", "lúa mì", "wheat"],
     "wheat": ["bột mì", "lúa mì", "wheat", "gluten"],
     "fish": ["cá", "fish"],
@@ -868,7 +871,7 @@ _HAZARD_INGREDIENT_MAP = {
     "sesame": ["mè", "vừng", "sesame"],
     "celery": ["cần tây", "celery"],
     "mustard": ["mù tạt", "mustard"],
-    "sulphite": ["sulphite", "sulfite", "SO2", "chất bảo quản"],
+    "sulphite": ["sulphite", "sulfite", "sulfit", "so2", "220", "221", "222", "223", "224", "225", "228"],
     "aspartame": ["aspartame", "951", "phenylalanine"],
     "benzoate": ["benzoat", "benzoate", "211", "natri benzoat"],
     "tartrazine": ["tartrazine", "102", "phẩm màu"],
@@ -889,16 +892,17 @@ _HAZARD_SEVERITY = {
 }
 
 
-def check_food_hazards(product_name, mentions, hazards_list):
-    """
-    Đối soát mối nguy và sự cố thu hồi tiềm ẩn từ tập dữ liệu Food Hazard Detector
-    (incidents_train.csv — SemEval-2025 Task 9).
-    Hỗ trợ:
-    - Đối soát theo nhóm sản phẩm (product-category) với bảng ánh xạ mở rộng
-    - Đối soát theo thành phần/dị nguyên (allergens, biological, chemical, food additives)
-    - Phân mức nghiêm trọng theo hazard-category
-    - Match OR: sản phẩm HOẶC thành phần (không yêu cầu cả hai)
-    """
+# ---- Bản v1 (khớp lỏng) — CHỈ dùng khi ANSWER_PROMPT_VERSION=answer_prompt_v1 để tái lập lần chạy đánh giá v1 ----
+_PRODUCT_CATEGORY_MAP_V1 = {k: v for k, v in _PRODUCT_CATEGORY_MAP.items() if k not in ("xốt", "sốt")}
+_HAZARD_INGREDIENT_MAP_V1 = {
+    **_HAZARD_INGREDIENT_MAP,
+    "nut": ["hạnh nhân", "hạt", "almond", "walnut", "cashew", "óc chó", "điều"],
+    "sulphite": ["sulphite", "sulfite", "SO2", "chất bảo quản"],
+}
+
+
+def _check_food_hazards_v1(product_name, mentions, hazards_list):
+    """Nguyên văn hàm trước 2026-11-29 (cộng điểm kiểu HOẶC, khớp chuỗi con)."""
     if not hazards_list:
         return []
 
@@ -907,7 +911,7 @@ def check_food_hazards(product_name, mentions, hazards_list):
 
     product_keywords = set()
     matched_category = None
-    for keyword, (category, prod_terms) in _PRODUCT_CATEGORY_MAP.items():
+    for keyword, (category, prod_terms) in _PRODUCT_CATEGORY_MAP_V1.items():
         if keyword in p_name_lower:
             product_keywords.update(prod_terms)
             matched_category = category
@@ -927,7 +931,7 @@ def check_food_hazards(product_name, mentions, hazards_list):
         elif matched_category and matched_category in h_prod_cat:
             score += 1.5
 
-        for hazard_key, ingredient_kws in _HAZARD_INGREDIENT_MAP.items():
+        for hazard_key, ingredient_kws in _HAZARD_INGREDIENT_MAP_V1.items():
             if hazard_key in h_sub:
                 if any(kw in mentions_text for kw in ingredient_kws):
                     score += 3.0
@@ -952,6 +956,82 @@ def check_food_hazards(product_name, mentions, hazards_list):
     seen_titles = set()
     for _, severity, item in scored[:10]:
         title = item.get("title", "")
+        if title in seen_titles:
+            continue
+        seen_titles.add(title)
+        result_item = dict(item)
+        result_item["severity"] = severity
+        matched.append(result_item)
+        if len(matched) >= 5:
+            break
+
+    return matched
+
+
+def check_food_hazards(product_name, mentions, hazards_list):
+    """
+    Đối soát mối nguy và sự cố thu hồi tiềm ẩn từ tập dữ liệu Food Hazard Detector
+    (incidents_train.csv — SemEval-2025 Task 9).
+    Hỗ trợ:
+    - Đối soát theo nhóm sản phẩm (product-category) với bảng ánh xạ mở rộng
+    - Đối soát theo thành phần/dị nguyên (allergens, biological, chemical, food additives)
+    - Phân mức nghiêm trọng theo hazard-category
+    Điều kiện khớp (chặt, đổi 2026-11-29): sự cố chỉ được tính khi CẢ HAI cùng đúng —
+      (1) tên sản phẩm bị thu hồi chứa từ khóa đúng loại của sản phẩm đang xét (khớp nguyên từ), và
+      (2) tác nhân của sự cố ứng với một thành phần CÓ TRÊN NHÃN (khớp nguyên từ, không khớp chuỗi con).
+    Bản cũ cộng điểm kiểu HOẶC (chỉ cần nhãn có "sữa" là khớp mọi vụ thu hồi dị nguyên, khớp chuỗi con "cá" trong
+    "các") nên gắn sự cố của sản phẩm không liên quan cho 371/376 sản phẩm của bộ QA; bản này còn 228/376.
+    Đây là sự cố của SẢN PHẨM KHÁC (chủ yếu ở nước ngoài): chỉ để tham khảo, không đổi nhãn an toàn.
+    """
+    if _prompt_v1():
+        return _check_food_hazards_v1(product_name, mentions, hazards_list)
+    if not hazards_list:
+        return []
+
+    p_name_lower = str(product_name or "").lower()
+    mentions_text = " ".join(str(m.get("raw_mention", "")).lower() for m in (mentions or []))
+    if not p_name_lower.strip() or not mentions_text.strip():
+        return []
+
+    # Loại sản phẩm = từ khóa xuất hiện SỚM NHẤT trong tên (tiếng Việt đặt danh từ chính ở đầu: "Xốt ... bánh mì" là
+    # xốt, không phải bánh), không theo thứ tự khai báo trong bảng.
+    best = None
+    for keyword, (_category, prod_terms) in _PRODUCT_CATEGORY_MAP.items():
+        hit = re.search(r"(?<!\w)" + re.escape(keyword) + r"(?!\w)", p_name_lower)
+        if hit and (best is None or hit.start() < best[0]):
+            best = (hit.start(), prod_terms)
+    if best is None:
+        return []
+    product_keywords = set(best[1])
+
+    # tác nhân nào có thành phần tương ứng trên nhãn (tính một lần cho cả danh sách sự cố)
+    hazards_on_label = [
+        hazard_key for hazard_key, ingredient_kws in _HAZARD_INGREDIENT_MAP.items()
+        if any(contains_label_term(mentions_text, kw) for kw in ingredient_kws)
+    ]
+    if not hazards_on_label:
+        return []
+
+    # tên sản phẩm bị thu hồi là tiếng Anh: khớp nguyên từ, cho phép số nhiều (cookie/cookies, noodle/noodles)
+    product_patterns = [re.compile(r"(?<!\w)" + re.escape(w) + r"(?:s|es)?(?!\w)") for w in product_keywords]
+
+    severity_rank = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
+    scored = []
+    for item in hazards_list:
+        h_prod = str(item.get("product", "")).lower()
+        h_sub = str(item.get("hazard", "")).lower()
+        if not any(p.search(h_prod) for p in product_patterns):
+            continue
+        if not any(hazard_key in h_sub for hazard_key in hazards_on_label):
+            continue
+        severity = _HAZARD_SEVERITY.get(str(item.get("hazard_category", "")).lower(), "LOW")
+        scored.append((severity_rank.get(severity, 3), str(item.get("title", "")), severity, item))
+
+    scored.sort(key=lambda x: (x[0], x[1]))  # nghiêm trọng trước, rồi theo tên để kết quả ổn định giữa các lần chạy
+
+    matched = []
+    seen_titles = set()
+    for _, title, severity, item in scored:
         if title in seen_titles:
             continue
         seen_titles.add(title)
@@ -1723,8 +1803,11 @@ def _evaluate_safety_core(linked_results, persona, question, avg_ocr_conf=0.95, 
                     })
 
     # Negation Constraint Modeling: phân loại thành phần theo constraint_type
+    _prec_constraint_texts = _precautionary_texts(all_mentions)
     for item in linked_results:
         ctype = item.get("constraint_type")
+        if ctype == CONSTRAINT_ALLERGEN_RISK and str(item.get("raw_mention", "")).casefold().strip() in _prec_constraint_texts:
+            ctype = CONSTRAINT_PRECAUTIONARY_RISK
         crule = item.get("constraint_rule")
         if not ctype or ctype == "PERMITTED":
             continue
@@ -1762,7 +1845,9 @@ def _evaluate_safety_core(linked_results, persona, question, avg_ocr_conf=0.95, 
             )
             pal_alert["regulation"] = "FAO_WHO_JEMRA_PART_3"
             pal_alert["codex"] = "CODEX_CXS_1_1985"
-            warning_alerts.append(pal_alert)
+            pal_alert["is_pal"] = True
+            # PAL là cảnh báo phòng ngừa, không phải kê khai dị nguyên trực tiếp → CAUTION (bộ v1.2, quy tắc R2)
+            caution_alerts.append(pal_alert)
         elif ctype == CONSTRAINT_RESTRICTED:
             caution_alerts.append(constraint_alert)
 
@@ -1784,6 +1869,9 @@ def _evaluate_safety_core(linked_results, persona, question, avg_ocr_conf=0.95, 
                     seen_texts.add(txt.lower())
 
         pal_indicators = ["có thể chứa", "may contain", "vết của", "sản xuất trên", "chế biến trên"]
+        # cụm bộ bóc tách đã xếp vào khối "có thể chứa" (source_block = precautionary) là PAL dù chữ của cụm không còn
+        # cụm "có thể chứa" (vd "trứng" tách ra từ "Sản phẩm có thể chứa trứng, mè, cá")
+        prec_texts = _precautionary_texts(all_mentions)
         has_any_pal_on_label = any(any(p in t.lower() for p in pal_indicators) for t in all_texts_to_scan)
 
         for raw_text in all_texts_to_scan:
@@ -1792,7 +1880,7 @@ def _evaluate_safety_core(linked_results, persona, question, avg_ocr_conf=0.95, 
             if is_exempt_refined_oil(raw_text_lower):
                 continue
 
-            is_prec_text = any(p in raw_text_lower for p in pal_indicators)
+            is_prec_text = any(p in raw_text_lower for p in pal_indicators) or raw_text_lower.strip() in prec_texts
             for allergy in user_allergies:
                 keywords = list(ALLERGEN_KEYWORDS.get(allergy, [allergy]))
                 derivatives = DERIVATIVE_ALLERGEN_MAP.get(allergy, [])
@@ -1821,8 +1909,30 @@ def _evaluate_safety_core(linked_results, persona, question, avg_ocr_conf=0.95, 
                     if tier_info:
                         allergen_alert.update(tier_info)
                         allergen_alert["message"] += f" ({tier_info['priority_text']}.)"
-                    warning_alerts.append(allergen_alert)
+                    if is_prec_text:
+                        allergen_alert["is_pal"] = True
+                        caution_alerts.append(allergen_alert)
+                    else:
+                        warning_alerts.append(allergen_alert)
                     break
+
+    # PKU: aspartame (INS 951) và muối aspartame-acesulfame (INS 962) là nguồn phenylalanine. 21 CFR 172.804(d)(2) buộc nhãn
+    # ghi "PHENYLKETONURICS: CONTAINS PHENYLALANINE" → với người PKU đây là cảnh báo khẩn cấp (bộ đánh giá: CRITICAL_ALERT).
+    # Nhãn KHÔNG kê khai aspartame thì không vào đây (câu hỏi PKU khi đó là NOT_DECLARED, xem label_absence).
+    pku_hit = _pku_aspartame_hit(persona, linked_results, all_mentions)
+    if pku_hit:
+        critical_alerts.append({
+            "additive": pku_hit,
+            "message": (
+                f"Nhãn kê khai {pku_hit} — nguồn phenylalanine. Theo 21 CFR 172.804(d)(2), thực phẩm chứa aspartame phải ghi "
+                "'PHENYLKETONURICS: CONTAINS PHENYLALANINE'; người mắc phenylketon niệu (PKU) cần tránh hoặc chỉ dùng theo "
+                "chỉ định của bác sĩ/chuyên gia dinh dưỡng."
+            ),
+            "regulation": "US_FDA_21CFR172_804",
+            "codex": "CODEX_STAN_192_1995",
+        })
+
+    _drop_generic_allergen_duplicates(warning_alerts, caution_alerts)
 
     # Phân biệt không dung nạp lactose (enzyme deficiency) vs Dị ứng protein sữa (IgE)
     # Theo FAO/WHO JEMRA 2021: Lactose không thuộc danh mục dị nguyên ưu tiên miễn dịch
@@ -1851,6 +1961,7 @@ def _evaluate_safety_core(linked_results, persona, question, avg_ocr_conf=0.95, 
     # Đánh giá quy chuẩn pháp lý tổng hợp: ADI (JECFA) + EFSA + TT 24/2019/TT-BYT
     body_weight = persona.get("weight_kg", 60.0)
     regulatory_assessments = []
+    reg_bases = []          # mã INS gốc của từng mục trong regulatory_assessments (cùng thứ tự)
     efsa_warnings = []
     for item in linked_results:
         entity = item.get("matched_entity")
@@ -1858,6 +1969,7 @@ def _evaluate_safety_core(linked_results, persona, question, avg_ocr_conf=0.95, 
             continue
         reg = evaluate_regulatory_compliance(entity, persona, body_weight_kg=body_weight)
         regulatory_assessments.append(reg)
+        reg_bases.append(_ins_base(entity.get("ins_code", "")))
         if reg.get("efsa"):
             efsa_warnings.append(reg["efsa"])
 
@@ -1873,11 +1985,14 @@ def _evaluate_safety_core(linked_results, persona, question, avg_ocr_conf=0.95, 
     )
     total_count = len(additive_link_results)
     kb_coverage_low = total_count > 0 and (unlinked_count / total_count) > 0.5
-    has_insufficient_adi = any(
-        reg.get("adi", {}).get("compliance_status")
-        in {"INSUFFICIENT_DATA", "SOURCE_REVIEW_REQUIRED"}
-        for reg in regulatory_assessments
-    )
+    # Câu hỏi nêu đích danh phụ gia (và các phụ gia đó có trên nhãn) → chỉ xét độ đủ dữ liệu của CHÍNH các phụ gia được hỏi:
+    # hỏi "INS 150a dùng thường xuyên có sao không" thì không từ chối chỉ vì phụ gia KHÁC trên nhãn thiếu hàm lượng.
+    # Câu hỏi về LIỀU ("có vượt ADI", "hàm lượng mg/kg", "tích lũy") thì vẫn cần số liệu → xét mọi phụ gia như cũ.
+    _insufficient = {"INSUFFICIENT_DATA", "SOURCE_REVIEW_REQUIRED"}
+    asked_bases = _question_additive_bases(question)
+    scope_regs = [reg for reg, b in zip(regulatory_assessments, reg_bases) if b in asked_bases]         if asked_bases and asked_bases <= set(reg_bases) else regulatory_assessments
+    has_insufficient_adi = any(reg.get("adi", {}).get("compliance_status") in _insufficient for reg in regulatory_assessments)
+    has_insufficient_adi_asked = any(reg.get("adi", {}).get("compliance_status") in _insufficient for reg in scope_regs)
 
     abstention_reasons = []
     if insufficient_evidence:
@@ -1900,7 +2015,8 @@ def _evaluate_safety_core(linked_results, persona, question, avg_ocr_conf=0.95, 
     # by that condition's rules; only generic exposure / health-effect questions need a dose that the label lacks
     exposure_question = any(k in q_fold for k in dose_kw) or (not asks_permission) and (
         any(k in q_fold for k in quantity_kw) or (generic_user and any(k in q_fold for k in effect_kw)))
-    if has_insufficient_adi and exposure_question:
+    dose_question = any(k in q_fold for k in dose_kw)
+    if (has_insufficient_adi if dose_question else has_insufficient_adi_asked) and exposure_question:
         abstention_reasons.append(
             "Đã định danh được phụ gia nhưng thiếu hàm lượng, khẩu phần hoặc nhóm thực phẩm "
             "để đối chiếu ML/ADI; cần bổ sung dữ liệu định lượng thay vì mã định danh."
@@ -1978,14 +2094,23 @@ def _evaluate_safety_core(linked_results, persona, question, avg_ocr_conf=0.95, 
         if any(reg.get("adi", {}).get("source") == "JECFA" for reg in regulatory_assessments):
             if "JECFA_EVALUATIONS" not in caut_cits:
                 caut_cits.append("JECFA_EVALUATIONS")
+        pal_only = all(a.get("is_pal") for a in caution_alerts)
+        if pal_only:
+            for c in ("FAO_WHO_JEMRA_PART_3", "US_FDA_FALCPA"):
+                if c not in caut_cits:
+                    caut_cits.append(c)
         return {
             "status": "CAUTION",
             "safety_label": "CAUTION",
             "badge_color": "yellow",
-            "title": "🟡 LƯU Ý — CẦN THÊM THÔNG TIN VỀ LIỀU LƯỢNG",
+            "title": ("🟡 THẬN TRỌNG — CẢNH BÁO NHIỄM CHÉO (PAL)" if pal_only
+                      else "🟡 LƯU Ý — CẦN THÊM THÔNG TIN VỀ LIỀU LƯỢNG"),
             "alerts": caution_alerts,
             "cautions": [],
             "advice": (
+                "Nhãn chỉ có cảnh báo phòng ngừa (PAL), không phải kê khai trực tiếp; người dị ứng nên "
+                "cân nhắc tránh, đặc biệt là người dị ứng nặng."
+                if pal_only else
                 "Có thông tin cần lưu ý nhưng dữ liệu nhãn không đủ để xác định mức phơi nhiễm "
                 "hoặc đưa ra khuyến nghị cá nhân."
             ),
@@ -2052,6 +2177,50 @@ def _evaluate_safety_core(linked_results, persona, question, avg_ocr_conf=0.95, 
             for c in ["CODEX_STAN_192_1995", "VN_TT24_2019"]:
                 if c not in safe_citations:
                     safe_citations.append(c)
+        # Nhãn không kê khai nhóm chất / dị nguyên được hỏi → NOT_DECLARED (CAUTION), không phải SAFE
+        absence = label_absence.assess(question, linked_results, all_mentions)
+        if absence is None and user_allergies and re.search(r"dị ứng|dị nguyên|allerg", str(question or ""), re.I):
+            absence = {"kind": "not_declared", "family": "ALLERGEN"}
+        if absence and absence["kind"] == "flagged":
+            return {
+                "status": "CAUTION",
+                "safety_label": "CAUTION",
+                "badge_color": "yellow",
+                "title": "🟡 THẬN TRỌNG — NHÃN CÓ CHẤT THUỘC NHÓM ĐƯỢC CƠ QUAN THẨM QUYỀN LƯU Ý",
+                "flagged_family": absence["family"],
+                "alerts": [],
+                "cautions": [],
+                "benefits": matched_benefits,
+                "insufficient_data_notes": insufficient_data_notes,
+                "advice": (
+                    "Nhãn kê khai chất thuộc nhóm mà EFSA/FDA/EU có kết luận hoặc cảnh báo riêng cho nhóm đối tượng này. "
+                    "Đây là cờ cảnh báo quy định, không phải kết luận về liều hay nguy cơ cá nhân."
+                ),
+                "citations": safe_citations,
+                **confidence_metrics,
+                "regulatory": regulatory_assessments,
+                "efsa_warnings": efsa_warnings,
+            }
+        if absence:
+            return {
+                "status": "NOT_DECLARED",
+                "safety_label": "CAUTION",
+                "badge_color": "yellow",
+                "title": "🟡 NHÃN KHÔNG KÊ KHAI — CHƯA THỂ KẾT LUẬN AN TOÀN",
+                "not_declared_family": absence["family"],
+                "alerts": [],
+                "cautions": [],
+                "benefits": matched_benefits,
+                "insufficient_data_notes": insufficient_data_notes,
+                "advice": (
+                    "Nhãn không kê khai nhóm chất/dị nguyên được hỏi. Điều này chỉ cho biết nhãn không ghi, "
+                    "không chứng minh sản phẩm không có hay an toàn (có thể còn nhiễm chéo hoặc thành phần ngoài nhóm)."
+                ),
+                "citations": safe_citations,
+                **confidence_metrics,
+                "regulatory": regulatory_assessments,
+                "efsa_warnings": efsa_warnings,
+            }
         return {
             "status": "SCREENED_NO_ALERT",
             "safety_label": "SAFE",
@@ -2072,6 +2241,70 @@ def _evaluate_safety_core(linked_results, persona, question, avg_ocr_conf=0.95, 
             "regulatory": regulatory_assessments,
             "efsa_warnings": efsa_warnings,
         }
+
+
+def _precautionary_texts(all_mentions):
+    """Chữ (chữ thường) của các cụm thuộc khối "có thể chứa" (PAL) do bộ bóc tách gắn cờ."""
+    return {str(m.get("raw_mention", "")).casefold().strip() for m in (all_mentions or [])
+            if isinstance(m, dict) and (m.get("is_precautionary") or m.get("source_block") == "precautionary")}
+
+
+def _ins_base(code):
+    m = re.search(r"\d+", str(code or ""))
+    return m.group(0) if m else ""
+
+
+def _question_additive_bases(question):
+    """Mã INS gốc của các phụ gia mà câu hỏi nêu đích danh (mã hoặc tên); bỏ tên sản phẩm trong nháy."""
+    from modules.additive_linker import link_additive_mentions
+    from modules.dynamic_qa import strip_product_name
+    out = set()
+    for m in link_additive_mentions(strip_product_name(question or "")):
+        b = _ins_base((m.get("matched_entity") or {}).get("ins_code"))
+        if b:
+            out.add(b)
+    return out
+
+
+_PKU_PERSONA = re.compile(r"pku|phenylketon|phenylalanin", re.I)
+_ASPARTAME_NAME = re.compile(r"aspartam", re.I)
+_PKU_ASPARTAME_BASES = {"951", "962"}   # aspartame; muối aspartame-acesulfame
+
+
+def _pku_aspartame_hit(persona, linked_results, all_mentions=None):
+    """Tên chất (vd 'Aspartame (INS 951)') nếu người dùng mắc PKU và nhãn kê khai aspartame; ngược lại None."""
+    persona = persona or {}
+    traits = " ".join(str(x) for x in list(persona.get("conditions") or []) + list(persona.get("allergies") or []))
+    if not _PKU_PERSONA.search(traits):
+        return None
+    for item in linked_results or []:
+        ent = item.get("matched_entity") or {}
+        m = re.search(r"\d+", str(ent.get("ins_code") or ""))
+        if m and m.group(0) in _PKU_ASPARTAME_BASES:
+            name = ent.get("canonical_name_vi") or ent.get("canonical_name") or "Aspartame"
+            return f"{name} ({ent.get('ins_code')})"
+    for m in list(linked_results or []) + list(all_mentions or []):
+        raw = str(m.get("raw_mention", "") if isinstance(m, dict) else m)
+        if _ASPARTAME_NAME.search(raw):
+            return f"Aspartame ('{raw.strip()[:60]}')"
+    return None
+
+
+_GENERIC_ALLERGEN_MSG = re.compile(r"^Nhãn/OCR có thể khớp với thuật ngữ dị nguyên '(.+?)'\. ", re.S)
+
+
+def _drop_generic_allergen_duplicates(*alert_lists):
+    """Cùng một cụm trên nhãn có thể sinh HAI cảnh báo dị nguyên: câu chung chung từ luật ràng buộc ("Nhãn/OCR có thể
+    khớp với thuật ngữ dị nguyên '…'") và câu cụ thể từ quét dị nguyên của hồ sơ (nêu tên dị nguyên, nhóm ưu tiên,
+    có allergen_key). Giữ câu cụ thể nhất, bỏ câu chung chung đã bị nó bao trùm (sửa tại chỗ)."""
+    specific = {str(a.get("additive", "")) for lst in alert_lists for a in lst if a.get("allergen_key")}
+    if not specific:
+        return
+    for lst in alert_lists:
+        lst[:] = [a for a in lst if not (
+            not a.get("allergen_key")
+            and (m := _GENERIC_ALLERGEN_MSG.match(str(a.get("message", ""))))
+            and f"Dị nguyên: {m.group(1)}" in specific)]
 
 
 def _label_texts(linked_results, all_mentions=None):
@@ -2207,6 +2440,32 @@ def evaluate_safety_and_guardrail(linked_results, persona, question, avg_ocr_con
 ANSWER_LENGTH_RULE = ("Trình bày ngắn gọn: 1 câu kết luận trả lời thẳng câu hỏi, sau đó tối đa 4 gạch đầu dòng "
                       "lý do/khuyến nghị; tổng khoảng 120–150 từ; không chép lại danh sách thành phần.")
 
+# Phiên bản prompt B/C, ghi vào từng dự đoán. v1: prompt tới 2026-11-28 ("chọn 1 trong 5 nhãn", sự cố khớp lỏng ghi là
+# "Lịch sử sự cố liên quan"). v2: giữ nguyên nhãn bộ luật + nội dung nhất quán với nhãn; sự cố khớp chặt, ghi rõ là
+# sản phẩm khác; lời nhắc khi thử lại nêu lý do bị chặn và nhãn bắt buộc.
+# Mặc định (và giao diện chat) luôn là v2. Biến môi trường ANSWER_PROMPT_VERSION=answer_prompt_v1 chỉ để TÁI LẬP các
+# lần chạy đánh giá v1 (vd sinh lại câu thiếu tên model) — dựng lại nguyên văn 4 chỗ khác biệt, kể cả hàm đối chiếu sự cố.
+ANSWER_PROMPT_VERSIONS = ("answer_prompt_v1", "answer_prompt_v2")
+ANSWER_PROMPT_VERSION = (os.environ.get("ANSWER_PROMPT_VERSION") or "answer_prompt_v2").strip()
+if ANSWER_PROMPT_VERSION not in ANSWER_PROMPT_VERSIONS:
+    raise ValueError(f"ANSWER_PROMPT_VERSION phải là một trong {ANSWER_PROMPT_VERSIONS}, nhận: {ANSWER_PROMPT_VERSION!r}")
+
+
+def _prompt_v1():
+    return ANSWER_PROMPT_VERSION == "answer_prompt_v1"
+
+
+_LABEL_RULE_V1 = ("- Dòng cuối cùng bắt buộc ghi nhãn an toàn chuẩn hóa: SAFETY_LABEL: {status} (chọn đúng 1 trong 5 nhãn sau: "
+                  "SAFE, CAUTION, UNSAFE, CRITICAL_ALERT, ABSTAIN; KHÔNG dùng nhãn WARNING).")
+_LABEL_RULE_V2 = (
+    "- Nhãn an toàn ĐÃ ĐƯỢC BỘ LUẬT QUYẾT ĐỊNH là {status}; bạn chỉ diễn đạt lại, KHÔNG được đổi sang nhãn khác (kể cả khi "
+    "thấy nên thận trọng hơn hay nhẹ hơn). Dòng cuối cùng ghi đúng nguyên văn: SAFETY_LABEL: {status}\n"
+    "- Nội dung phải nhất quán với nhãn {status}: ABSTAIN → nói rõ hệ thống chưa đủ thông tin để kết luận và vì sao, không "
+    "tự kết luận an toàn hay không an toàn; UNSAFE hoặc CRITICAL_ALERT → nói rõ sản phẩm không phù hợp với hồ sơ người "
+    "dùng và lý do, không làm nhẹ thành \"chỉ cần thận trọng\"; CAUTION → nêu điều cần lưu ý; SAFE → nói không phát hiện "
+    "vấn đề trong phạm vi đã kiểm tra."
+)
+
 _LLM_ANSWER_PROMPT = """Bạn là trợ lý tra cứu an toàn thực phẩm Việt Nam. Dựa trên bằng chứng khoa học bên dưới, hãy trả lời câu hỏi của người dùng bằng tiếng Việt.
 
 ## Yêu cầu bắt buộc:
@@ -2222,7 +2481,7 @@ _LLM_ANSWER_PROMPT = """Bạn là trợ lý tra cứu an toàn thực phẩm Vi�
 - Không lặp lại nguyên văn bằng chứng, hãy tổng hợp thành câu trả lời mạch lạc.
 - {length_rule}
 - Tên thành phần đọc từ ảnh (OCR) có thể còn sai chính tả hoặc lẫn chữ của phần khác trên bao bì: khi nhắc tới một thành phần, dùng tên đã chuẩn hóa (phần sau dấu "→" trong bằng chứng) nếu có; không đoán thêm thành phần không có trong bằng chứng.
-- Dòng cuối cùng bắt buộc ghi nhãn an toàn chuẩn hóa: SAFETY_LABEL: {status} (chọn đúng 1 trong 5 nhãn sau: SAFE, CAUTION, UNSAFE, CRITICAL_ALERT, ABSTAIN; KHÔNG dùng nhãn WARNING).
+{label_rule}
 
 ## Hồ sơ người dùng:
 {persona_info}
@@ -2240,12 +2499,11 @@ _LLM_ANSWER_PROMPT = """Bạn là trợ lý tra cứu an toàn thực phẩm Vi�
 
 
 def _get_gemini_api_key():
-    """Lấy API key cho Gemini: GEMINI_API_KEY/GOOGLE_API_KEY, hoặc khóa đầu tiên trong danh sách GEMINI_API_KEYS / gemini_keys.txt."""
-    api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-    if not api_key:
-        keys = llm_keys.load_keys()  # tự nạp .env
-        api_key = keys[0] if keys else None
-    return api_key
+    """Lấy API key cho Gemini: GEMINI_API_KEY/GOOGLE_API_KEY, hoặc khóa đầu tiên trong danh sách GEMINI_API_KEYS (.env)."""
+    # Luôn đi qua llm_keys.load_keys() để "k1,k2" trong GEMINI_API_KEY được tách thành nhiều khóa
+    # (trước đây cả chuỗi bị gửi đi như một khóa -> 401 ACCESS_TOKEN_TYPE_UNSUPPORTED).
+    keys = llm_keys.load_keys()  # tự nạp .env
+    return keys[0] if keys else None
 
 
 PREFERRED_GEMINI_MODELS = [
@@ -2258,6 +2516,20 @@ PREFERRED_GEMINI_MODELS = [
 
 
 _LAST_LLM_MODEL = None
+
+# 503 UNAVAILABLE ("high demand") là quá tải tạm thời phía Google: chờ rồi thử lại CÙNG model trước khi rơi sang model
+# khác, để không trộn câu trả lời của nhiều model trong một lần chạy.
+GEMINI_UNAVAILABLE_BACKOFF = (10, 30, 60, 120)
+
+
+def _is_gemini_unavailable(exc):
+    msg = str(exc)
+    low = msg.lower()
+    return "503" in msg or "unavailable" in low or "overloaded" in low or "high demand" in low
+
+
+def _gemini_strict_model():
+    return os.environ.get("GEMINI_STRICT_MODEL", "").strip() == "1"
 
 
 def get_last_llm_model():
@@ -2285,12 +2557,15 @@ def _call_gemini_with_fallback(prompt, temperature=0.3, max_output_tokens=4096, 
         return None
 
     models_to_try = []
-    custom_model = os.environ.get("GEMINI_MODEL")
+    custom_model = (os.environ.get("GEMINI_MODEL") or "").strip()
     if custom_model:
-        models_to_try.append(custom_model.strip())
-    for m in PREFERRED_GEMINI_MODELS:
-        if m not in models_to_try:
-            models_to_try.append(m)
+        models_to_try.append(custom_model)
+    # GEMINI_STRICT_MODEL=1 (kèm GEMINI_MODEL): chỉ dùng đúng một model, không rơi sang model dự phòng,
+    # để mọi dự đoán của một lần chạy đánh giá đến từ cùng một model.
+    if not (custom_model and _gemini_strict_model()):
+        for m in PREFERRED_GEMINI_MODELS:
+            if m not in models_to_try:
+                models_to_try.append(m)
 
     last_error = None
     while True:
@@ -2305,8 +2580,12 @@ def _call_gemini_with_fallback(prompt, temperature=0.3, max_output_tokens=4096, 
             continue
 
         daily_hits = 0
+        key_dead = False
         for model_name in models_to_try:
-            for attempt in range(3):  # thử lại khi chỉ là giới hạn theo phút
+            if key_dead:
+                break
+            rate_tries = unavailable_tries = 0
+            while True:  # thử lại cùng model khi chỉ là giới hạn theo phút hoặc quá tải tạm thời (503)
                 pool.record_request(key)
                 try:
                     response = client.models.generate_content(
@@ -2326,13 +2605,30 @@ def _call_gemini_with_fallback(prompt, temperature=0.3, max_output_tokens=4096, 
                     if kind == "daily":
                         daily_hits += 1
                         break
-                    if kind == "rate" and attempt < 2:
+                    if kind == "auth":
+                        # khóa hỏng thì hỏng với mọi model: bỏ khóa này, thử lại CÙNG câu với khóa kế tiếp
+                        key_dead = True
+                        break
+                    if kind == "rate" and rate_tries < 2:
+                        rate_tries += 1
                         delay = llm_keys.retry_delay_seconds(e)
                         _LOGGER.warning("Gemini '%s' bị giới hạn theo phút, chờ %.0fs rồi thử lại.", model_name, delay)
                         time.sleep(delay)
                         continue
+                    if _is_gemini_unavailable(e) and unavailable_tries < len(GEMINI_UNAVAILABLE_BACKOFF):
+                        delay = GEMINI_UNAVAILABLE_BACKOFF[unavailable_tries]
+                        unavailable_tries += 1
+                        _LOGGER.warning("Gemini '%s' đang quá tải (503), chờ %ds rồi thử lại cùng model (lần %d/%d).",
+                                        model_name, delay, unavailable_tries, len(GEMINI_UNAVAILABLE_BACKOFF))
+                        time.sleep(delay)
+                        continue
                     _LOGGER.warning("Gemini model '%s' thất bại: %s. Đang chuyển sang model tiếp theo...", model_name, e)
                     break
+        if key_dead:
+            _LOGGER.warning("Khóa Gemini %s không dùng được (lỗi xác thực: %s), bỏ khóa này và chuyển sang khóa kế tiếp.",
+                            llm_keys.fingerprint(key), str(last_error)[:160])
+            pool.mark_exhausted(key)
+            continue
         if daily_hits and daily_hits >= len(models_to_try):
             _LOGGER.warning("Khóa Gemini %s đã hết hạn mức ngày, chuyển sang khóa kế tiếp.", llm_keys.fingerprint(key))
             pool.mark_exhausted(key)
@@ -2451,7 +2747,10 @@ _BRACKET_TAG = re.compile(r"\[([^\]\n]{2,200})\]")
 
 
 def _is_source_like_tag(tag):
-    """Thẻ trông như mã nguồn: có dấu gạch dưới (JECFA_EVALUATIONS) hoặc mở đầu bằng Nguồn/Source/Ref."""
+    """Thẻ trông như mã nguồn: có dấu gạch dưới (JECFA_EVALUATIONS) hoặc mở đầu bằng Nguồn/Source/Ref.
+    Thẻ nhãn "[SAFETY_LABEL: X]" không phải mã nguồn (LLM đôi khi đặt dòng nhãn trong ngoặc vuông)."""
+    if re.match(r"\s*safety[_\s]*label\b", tag, flags=re.IGNORECASE):
+        return False
     return "_" in tag or tag.lower().startswith(("nguồn", "nguon", "source", "ref"))
 
 
@@ -2518,9 +2817,11 @@ def clean_llm_citations_and_label(text, expected_label=None):
         found = []
         if re.search(r'FALCPA', inner_no_prefix, re.I):
             found.append('US_FDA_FALCPA')
-        if re.search(r'FASTER\s*ACT', inner_no_prefix, re.I):
+        # [\s_]*: mã chuẩn dùng gạch dưới (FAO_WHO_JEMRA_PART_3, US_FDA_FASTER_ACT_2023); \s* đơn thuần làm mã Part 3
+        # bị đổi nhầm sang WHO_JEMRA_PRIORITY_ALLERGENS và cổng nguồn chặn oan câu trả lời. \bPAL\b: không bắt "palmitate".
+        if re.search(r'FASTER[\s_]*ACT', inner_no_prefix, re.I):
             found.append('US_FDA_FASTER_ACT_2023')
-        if re.search(r'JEMRA.*Part\s*3|PAL|precautionary', inner_no_prefix, re.I):
+        if re.search(r'JEMRA.*Part[\s_]*3|\bPAL\b|precautionary', inner_no_prefix, re.I):
             found.append('FAO_WHO_JEMRA_PART_3')
         elif re.search(r'JEMRA', inner_no_prefix, re.I):
             found.append('WHO_JEMRA_PRIORITY_ALLERGENS')
@@ -2583,19 +2884,11 @@ def drop_unrelated_jecfa_passages(passages, linked_results):
     ]
 
 
-def generate_llm_answer(evaluation, linked_results, persona, question,
-                        detected_hazards=None, matched_fndds=None,
-                        nutri_warnings=None, qa_context="", passages=None):
-    """
-    Gọi Gemini Flash sinh câu trả lời tự nhiên có trích dẫn từ bằng chứng RAG.
-    `passages`: các đoạn bằng chứng đã truy xuất (modules.passage_retriever), có thể None.
-    Trả về string câu trả lời, hoặc None nếu không có API key / lỗi.
-    Nhà cung cấp LLM: xem set_llm_provider() (Gemini hoặc Qwen2.5 qua Ollama).
-    """
-    api_key = _get_gemini_api_key()
-    if not _llm_ready():
-        return None
-
+def build_llm_answer_context(evaluation, linked_results, persona, question,
+                             detected_hazards=None, matched_fndds=None,
+                             nutri_warnings=None, qa_context="", passages=None):
+    """Phần TẤT ĐỊNH của generate_llm_answer: dựng đúng ngữ cảnh đưa vào prompt (không gọi LLM).
+    Dùng chung cho sinh câu trả lời và cho việc dựng lại ngữ cảnh khi chấm faithfulness."""
     conditions = ", ".join(persona.get("conditions", [])) or "Không có"
     allergies = ", ".join(persona.get("allergies", [])) or "Không có"
     persona_info = f"Bệnh lý: {conditions}. Dị ứng: {allergies}."
@@ -2653,7 +2946,11 @@ def generate_llm_answer(evaluation, linked_results, persona, question,
         evidence_parts.append(f"**LƯU Ý NHÓM NGƯỜI DÙNG ({note['group']})**: {note['text']} Hãy nêu lưu ý này trong câu trả lời.{extra}")
 
     if detected_hazards:
-        evidence_parts.append("### Lịch sử sự cố liên quan:")
+        evidence_parts.append(
+            "### Lịch sử sự cố liên quan:" if _prompt_v1() else
+            "### Sự cố thu hồi của SẢN PHẨM KHÁC cùng loại (chủ yếu ở nước ngoài; chỉ tham khảo, KHÔNG phải sản phẩm này "
+            "và không làm thay đổi nhãn an toàn; chỉ nhắc nếu liên quan trực tiếp tới câu hỏi):"
+        )
         for h in detected_hazards[:3]:
             evidence_parts.append(f"- [{h.get('severity', '')}] {h.get('title', '')} — Tác nhân: {h.get('hazard', '')}")
 
@@ -2722,12 +3019,54 @@ def generate_llm_answer(evaluation, linked_results, persona, question,
     # nên mô hình ghi CAUTION là đúng ý hệ thống, không phải mâu thuẫn.
     _accept_labels = ("CAUTION",) if canonical_safety_status == "SAFE" and any(
         n.get("code") == "CONDITION_NO_ADDITIVE_EVIDENCE" for n in evaluation.get("population_notes", [])) else ()
+    return {
+        "persona_info": persona_info,
+        "question": question or "Sản phẩm này có an toàn cho tôi không?",
+        "status": canonical_safety_status,
+        "evidence_text": evidence_text,
+        "canonical_citations": canonical_citations,
+        "accept_labels": _accept_labels,
+        "passages": passages,
+    }
+
+
+def render_llm_answer_context(ctx):
+    """Các phần thông tin của prompt trả lời (bỏ phần chỉ dẫn), đúng thứ tự trong _LLM_ANSWER_PROMPT."""
+    return (f"## Hồ sơ người dùng:\n{ctx['persona_info']}\n\n## Câu hỏi:\n{ctx['question']}\n\n"
+            f"## Trạng thái đánh giá quy chuẩn: {ctx['status']}\n\n## Bằng chứng thu thập được:\n{ctx['evidence_text']}")
+
+
+def generate_llm_answer(evaluation, linked_results, persona, question,
+                        detected_hazards=None, matched_fndds=None,
+                        nutri_warnings=None, qa_context="", passages=None):
+    """
+    Gọi Gemini Flash sinh câu trả lời tự nhiên có trích dẫn từ bằng chứng RAG.
+    `passages`: các đoạn bằng chứng đã truy xuất (modules.passage_retriever), có thể None.
+    Trả về string câu trả lời, hoặc None nếu không có API key / lỗi.
+    Nhà cung cấp LLM: xem set_llm_provider() (Gemini hoặc Qwen2.5 qua Ollama).
+    """
+    api_key = _get_gemini_api_key()
+    if not _llm_ready():
+        return None
+
+    ctx = build_llm_answer_context(
+        evaluation, linked_results, persona, question,
+        detected_hazards=detected_hazards, matched_fndds=matched_fndds,
+        nutri_warnings=nutri_warnings, qa_context=qa_context, passages=passages,
+    )
+    persona_info = ctx["persona_info"]
+    evidence_text = ctx["evidence_text"]
+    canonical_citations = ctx["canonical_citations"]
+    canonical_safety_status = ctx["status"]
+    _accept_labels = ctx["accept_labels"]
+    passages = ctx["passages"]
 
     prompt = _LLM_ANSWER_PROMPT.format(
         length_rule=ANSWER_LENGTH_RULE,
         persona_info=persona_info,
         question=question or "Sản phẩm này có an toàn cho tôi không?",
         status=canonical_safety_status,
+        label_rule=(_LABEL_RULE_V1 if _prompt_v1() else _LABEL_RULE_V2).format(status=canonical_safety_status),
         evidence=evidence_text,
     )
 
@@ -2737,12 +3076,21 @@ def generate_llm_answer(evaluation, linked_results, persona, question,
         max_output_tokens=4096,
         api_key=api_key,
     )
-    def _retry_prompt():
+    def _retry_prompt(reason=None):
+        if _prompt_v1():  # nguyên văn lời nhắc v1
+            return (
+                prompt
+                + "\n\nNHẮC LẠI BẮT BUỘC: sau MỖI nhận định phải có mã nguồn trong ngoặc vuông, chỉ dùng các mã: "
+                + ", ".join(f"[{c}]" for c in canonical_citations)
+                + ". Ví dụ: \"Natri benzoat có ADI 0–5 mg/kg [JECFA_EVALUATIONS].\" Kết thúc bằng dòng SAFETY_LABEL."
+            )
         return (
             prompt
             + "\n\nNHẮC LẠI BẮT BUỘC: sau MỖI nhận định phải có mã nguồn trong ngoặc vuông, chỉ dùng các mã: "
             + ", ".join(f"[{c}]" for c in canonical_citations)
-            + ". Ví dụ: \"Natri benzoat có ADI 0–5 mg/kg [JECFA_EVALUATIONS].\" Kết thúc bằng dòng SAFETY_LABEL."
+            + ". Ví dụ: \"Natri benzoat có ADI 0–5 mg/kg [JECFA_EVALUATIONS].\""
+            + (f" Câu trả lời trước bị từ chối vì: {reason}." if reason else "")
+            + f" Kết thúc bằng đúng dòng: SAFETY_LABEL: {canonical_safety_status} (không đổi nhãn)."
         )
 
     retried = False
@@ -2758,7 +3106,7 @@ def generate_llm_answer(evaluation, linked_results, persona, question,
             ok, reason = check_answer_sources(result, canonical_citations, canonical_safety_status, _accept_labels)
             if not ok and canonical_citations and not retried:
                 # thử lại đúng một lần (mọi nhà cung cấp) trước khi từ chối
-                again = _call_llm(_retry_prompt(), temperature=0.2, max_output_tokens=4096, api_key=api_key)
+                again = _call_llm(_retry_prompt(reason), temperature=0.2, max_output_tokens=4096, api_key=api_key)
                 if again:
                     result = clean_llm_citations_and_label(again, expected_label=canonical_safety_status)
                     ok, reason = check_answer_sources(result, canonical_citations, canonical_safety_status, _accept_labels)
@@ -2801,6 +3149,15 @@ Hãy trả lời câu hỏi của họ DỰA TRÊN KIẾN THỨC CỦA BẠN (kh
 
 ## Trả lời (tiếng Việt, ngắn gọn, mang tính gợi ý, không kết luận tuyệt đối):
 """
+
+
+def render_llm_only_context(raw_text, persona, question):
+    """Các phần thông tin của prompt cấu hình A (_LLM_ONLY_PROMPT), bỏ phần chỉ dẫn — để chấm faithfulness."""
+    conditions = ", ".join(persona.get("conditions", [])) or "Không có"
+    allergies = ", ".join(persona.get("allergies", [])) or "Không có"
+    return (f"## Hồ sơ người dùng:\nBệnh lý: {conditions}. Dị ứng: {allergies}.\n\n"
+            f"## Thành phần trên nhãn:\n{raw_text or '(không có thông tin thành phần)'}\n\n"
+            f"## Câu hỏi:\n{question or 'Sản phẩm này có an toàn cho tôi không?'}")
 
 
 def generate_llm_only_answer(raw_text, persona, question):
@@ -2858,6 +3215,7 @@ def guardrail_status_to_safety_label(status):
         "SCREENED_NO_ALERT": "SAFE",
         "SAFE": "SAFE",
         "CAUTION": "CAUTION",
+        "NOT_DECLARED": "CAUTION",
         # Benchmark v3 gộp cảnh báo nguy cơ cao vào UNSAFE; WARNING vẫn được
         # giữ nguyên trong evaluation.status để UI trình bày mức cảnh báo.
         "WARNING": "UNSAFE",
@@ -3131,19 +3489,20 @@ def run_grounded_pipeline(
             _LOGGER.warning("Passage retrieval failed: %s", exc)
     llm_answer = None
     citation_validation = None
+    answer_inputs = dict(
+        detected_hazards=detected_hazards,
+        # số liệu ước tính không đưa cho LLM như thể là số liệu của sản phẩm
+        matched_fndds=matched_fndds if (nutrition_from_label or NUTRITION_ESTIMATE_CHANGES_LABEL) else None,
+        nutri_warnings=nutri_warnings if (nutrition_from_label or NUTRITION_ESTIMATE_CHANGES_LABEL) else [],
+        qa_context=qa_context,
+        passages=retrieved_passages,
+    )
+    # Ngữ cảnh ĐÚNG như LLM được đọc (tất định, không gọi LLM) — lưu để chấm faithfulness với đủ bằng chứng.
+    # Dựng TRƯỚC khi gọi LLM: generate_llm_answer có thể ghi evaluation["answer_refusal"].
+    llm_context = render_llm_answer_context(
+        build_llm_answer_context(evaluation, linked_results, persona, question, **answer_inputs))
     if generate_answer:
-        llm_answer = generate_llm_answer(
-            evaluation,
-            linked_results,
-            persona,
-            question,
-            detected_hazards=detected_hazards,
-            # số liệu ước tính không đưa cho LLM như thể là số liệu của sản phẩm
-            matched_fndds=matched_fndds if (nutrition_from_label or NUTRITION_ESTIMATE_CHANGES_LABEL) else None,
-            nutri_warnings=nutri_warnings if (nutrition_from_label or NUTRITION_ESTIMATE_CHANGES_LABEL) else [],
-            qa_context=qa_context,
-            passages=retrieved_passages,
-        )
+        llm_answer = generate_llm_answer(evaluation, linked_results, persona, question, **answer_inputs)
         if llm_answer:
             citation_validation = validate_citations(
                 llm_answer,
@@ -3163,5 +3522,6 @@ def run_grounded_pipeline(
         "citation_validation": citation_validation,
         "qa": qa_summary,
         "retrieved_passages": retrieved_passages,
+        "llm_context": llm_context,
         "safety_label": guardrail_status_to_safety_label(evaluation.get("status")),
     }

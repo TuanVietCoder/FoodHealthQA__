@@ -39,6 +39,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from modules.additive_linker import link_additive_mentions, normalize_ins_key  # noqa: E402
 from modules.constraint_model import ALLERGEN_KEYWORDS, contains_label_term  # noqa: E402
 from modules.ocr_extractor import OCR_POSTPROCESS_VERSION, parse_ingredients_from_ocr, reprocess_ocr_text  # noqa: E402
+from modules.reading_order import assemble_text  # noqa: E402
 
 DATA_DIR = PROJECT_ROOT / "data"
 CACHE = DATA_DIR / "ocr_cache_config_c.json"
@@ -105,8 +106,11 @@ def allergens_in(text):
     return {a for a, kws in ALLERGEN_KEYWORDS.items() if any(contains_label_term(t, kw) for kw in kws)}
 
 
-def load_images(cache_path=CACHE, benchmark_path=BENCHMARK):
-    """[(tên ảnh, chữ OCR thô, danh sách thành phần chuẩn)] — mỗi ảnh một lần."""
+def load_images(cache_path=CACHE, benchmark_path=BENCHMARK, order="row"):
+    """[(tên ảnh, chữ OCR thô, danh sách thành phần chuẩn)] — mỗi ảnh một lần.
+
+    order: 'row' (chữ thô đã lưu / ghép theo hàng) hoặc 'xycut' (ghép lại từ khung chữ theo cột; chỉ có khi bộ đệm
+    lưu `lines` kèm `box`, ảnh nào thiếu khung thì giữ chữ thô đã lưu)."""
     cache = json.loads(Path(cache_path).read_text(encoding="utf-8")).get("images", {}) if Path(cache_path).is_file() else {}
     seen, out = set(), []
     for line in open(benchmark_path, encoding="utf-8"):
@@ -123,7 +127,11 @@ def load_images(cache_path=CACHE, benchmark_path=BENCHMARK):
         entry = cache[key]
         if entry.get("is_ocr_unavailable"):
             continue
-        out.append((img.name, entry.get("raw_text_before_norm", ""), r["product_ingredients"]))
+        raw = entry.get("raw_text_before_norm", "")
+        lines = entry.get("lines") or []
+        if order != "row" and lines and all(l.get("box") for l in lines):
+            raw = assemble_text(lines, order)
+        out.append((img.name, raw, r["product_ingredients"]))
     return sorted(out)
 
 
@@ -199,14 +207,14 @@ KEY_METRICS = ("code_recall", "allergen_recall")   # hai chỉ số phải TĂNG
 MIN_GAIN = 0.02                                     # tối thiểu +2 điểm phần trăm
 
 
-def compare_candidate(cache_path):
+def compare_candidate(cache_path, order="row"):
     """So mô hình OCR ứng viên với hệ thống hiện tại trên đúng các ảnh có ở cả hai bộ đệm.
 
     Đề xuất ĐỔI chỉ khi: ít nhất một chỉ số chính (KEY_METRICS) tăng ≥ MIN_GAIN, không chỉ số chính nào giảm,
     và không chỉ số nào tụt quá TOLERANCE (vd dị nguyên giả không được tăng quá mức cho phép). Trả về mã thoát
     0 = nên đổi, 1 = giữ nguyên.
     """
-    candidate = {name: (raw, ref) for name, raw, ref in load_images(cache_path)}
+    candidate = {name: (raw, ref) for name, raw, ref in load_images(cache_path, order=order)}
     current = {name: (raw, ref) for name, raw, ref in load_images()}
     common = sorted(set(candidate) & set(current))
     if not common:
@@ -255,11 +263,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--update-baseline", action="store_true")
     ap.add_argument("--worst", type=int, default=0, help="In N ảnh có độ phủ từ thấp nhất")
+    ap.add_argument("--order", choices=["row", "xycut", "row+margin", "xycut+margin"], default="row",
+                    help="thứ tự đọc dùng cho bộ đệm ứng viên (--cache): xycut = theo cột, cần bộ đệm có khung chữ")
     ap.add_argument("--cache", help="bộ đệm OCR của mô hình ỨNG VIÊN (vd từ ocr_candidate.py) → so với hệ thống hiện tại "
                                     "trên cùng tập ảnh, không ghi mốc chuẩn")
     args = ap.parse_args()
     if args.cache:
-        sys.exit(compare_candidate(Path(args.cache)))
+        sys.exit(compare_candidate(Path(args.cache), args.order))
     images = load_images()
     if not images:
         print("Chưa có chữ OCR cho ảnh nào — chạy: python scripts_research/calibrate_confidence.py --stage ocr")

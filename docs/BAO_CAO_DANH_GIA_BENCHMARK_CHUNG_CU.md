@@ -97,7 +97,9 @@ Mỗi bản ghi phải qua đủ 6 cổng (`scripts_research/verify_v5_answers.p
 ## 4. Nhãn an toàn và phạm vi khẳng định
 
 
-**Ánh xạ nhãn.** `gold_safety_label` dùng 5 nhãn của ứng dụng; nhãn mịn của v5 nằm ở `label_v5`. Với 750 câu:
+> **Cập nhật phiên bản v1.2:** bảng dưới là số liệu của v1.0. Ở v1.2 (bộ hiện hành): `SAFE` 27, `NOT_DECLARED` 205, `CAUTION` 260, `CRITICAL_ALERT` 12, `PERMITTED_LISTED` 88, `UNSAFE` 85, `ABSTAIN` 73; ở 5 nhãn ứng dụng: `SAFE` 115, `CAUTION` 465, `UNSAFE` 85, `ABSTAIN` 73, `CRITICAL_ALERT` 12. Chi tiết: `MO_TA_BO_DANH_GIA_750_CAU.md` mục 1.1.
+
+**Ánh xạ nhãn.** `gold_safety_label` dùng 5 nhãn của ứng dụng; nhãn mịn của v5 nằm ở `label_v5`. Với 750 câu (v1.0):
 
 | Nhãn mịn `label_v5` | Số câu | Nhãn ứng dụng `gold_safety_label` | Số câu |
 |---|---:|---|---:|

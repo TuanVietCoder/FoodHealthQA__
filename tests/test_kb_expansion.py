@@ -48,7 +48,16 @@ class KbInvariantTests(unittest.TestCase):
             for note in item["health_considerations"]:
                 self.assertEqual(note["verification_status"], "source_checked", item["ins_code"])
                 self.assertTrue(note.get("evidence"), item["ins_code"])
-            self.assertEqual(item["allergen_assessment"]["groups"], [], item["ins_code"])
+            # nhóm dị nguyên chỉ được có khi đã kiểm nguồn VÀ kèm trích dẫn nguyên văn từ danh mục dị nguyên phải khai
+            # báo (vd INS 222/223 sulfit: Codex CXS 1 tr.7, EU 1169/2011 Phụ lục II tr.37); không có thì phải rỗng
+            allergen = item["allergen_assessment"]
+            if allergen["groups"]:
+                self.assertEqual(allergen.get("verification_status"), "source_checked", item["ins_code"])
+                self.assertTrue(allergen.get("source_ids"), item["ins_code"])
+                evidence = allergen.get("evidence") or []
+                self.assertTrue(evidence, item["ins_code"])
+                for ev in evidence:
+                    self.assertTrue(ev.get("quote") and ev.get("source_file") and ev.get("page"), item["ins_code"])
             self.assertEqual(item["adi_assessment"]["verification_status"], "source_checked", item["ins_code"])
             self.assertIn("Phụ lục 1", item["vn_regulation"])
 

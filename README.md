@@ -63,7 +63,7 @@ Trình duyệt sẽ tự động mở ứng dụng tại `http://localhost:8501`
 1. **Ảnh nhãn và vùng chữ OCR đọc được** (khung xanh quanh từng dòng chữ).
 2. **Văn bản đã đọc**, kèm so sánh OCR thô và sau phục hồi chính tả.
 3. **Bảng chuẩn hóa gọn**: tên trên nhãn → thực thể chuẩn, mã INS/E, FoodOn CURIE, độ tin cậy.
-4. **Câu trả lời kèm trích dẫn đánh số `[1]`, `[2]`** bấm được, nhãn lĩnh vực của câu hỏi, và danh sách nguồn (tên tài liệu, mục/điều khoản, đoạn trích, URL, mức tin cậy của nguồn). Khi thiếu bằng chứng, hộp cảnh báo nêu rõ lý do (ảnh khó đọc, không nhận diện được thành phần, không truy xuất được đoạn bằng chứng, điểm tin cậy dưới ngưỡng `CONFIDENCE_ABSTAIN_THRESHOLD` — hiện 0,65, chọn lại bằng `calibrate_confidence.py`).
+4. **Câu trả lời kèm trích dẫn đánh số `[1]`, `[2]`** bấm được, nhãn lĩnh vực của câu hỏi, và danh sách nguồn (tên tài liệu, mục/điều khoản, đoạn trích, URL, mức tin cậy của nguồn). Khi thiếu bằng chứng, hộp cảnh báo nêu rõ lý do (ảnh khó đọc, không nhận diện được thành phần, không truy xuất được đoạn bằng chứng, điểm tin cậy tổng dưới ngưỡng `CONFIDENCE_ABSTAIN_THRESHOLD` — hiện 0,65, là giá trị giữ lại: `calibrate_confidence.py` trên bộ v1.2 chọn "không dùng ngưỡng", và 0–0,65 cho kết quả như nhau).
 
 Quy chuẩn ADI, sự cố thu hồi và cảnh báo chỉ hiện khi khớp phụ gia/dị nguyên được hỏi. Phần chi tiết kỹ thuật (bảng 4-Agent FoodOntoRAG đầy đủ, phả hệ FoodOn, từng dòng OCR, các đoạn bằng chứng đã truy xuất) nằm trong mục **🔧 Chi tiết kỹ thuật**. Cấu hình A và B chỉ dùng để đánh giá, chạy bằng `scripts_research/` và không có trong giao diện.
 
@@ -127,7 +127,7 @@ Bộ **đánh giá duy nhất** của hệ thống là **`data/foodhealthqa_eval
 | Biến | Ý nghĩa |
 | :--- | :--- |
 | `LLM_PROVIDER` | `gemini` (mặc định) hoặc `ollama` (Qwen2.5 chạy cục bộ; đổi model bằng `OLLAMA_MODEL`) |
-| `GEMINI_API_KEYS` hoặc tệp `gemini_keys.txt` | Danh sách nhiều khóa Gemini, dùng lần lượt đến khi hết hạn mức ngày (mẫu: `gemini_keys.example.txt`) |
+| `GEMINI_API_KEYS` | Danh sách nhiều khóa Gemini trong `.env` (ngăn bằng dấu phẩy), dùng lần lượt đến khi hết hạn mức ngày |
 | `PASSAGE_EMBEDDING` | `bge-m3` để bật truy xuất dense (cần `ollama pull bge-m3`); không đặt thì dùng BM25 + TF-IDF |
 
 ---
@@ -210,7 +210,7 @@ d:\FoodHealthQA__\
 │   └── labels/                    # Nhãn bóc tách ground-truth tương ứng
 ├── data/                          # Kho dữ liệu tích hợp đa nguồn
 │   ├── benchmark_manifest.json    # Ghi bộ đánh giá duy nhất (750 câu) và bản nguồn v5
-│   ├── foodhealthqa_eval_set.jsonl # BỘ ĐÁNH GIÁ DUY NHẤT: 750 câu QA (kèm .csv và _summary.json); mặc định của mọi script
+│   ├── foodhealthqa_eval_set.jsonl # BỘ ĐÁNH GIÁ DUY NHẤT: 750 câu QA, phiên bản v1.2 (kèm .csv, _summary.json, _provenance.csv; bản cũ ở archive/eval_set_versions/); mặc định của mọi script
 │   ├── qa_benchmark.jsonl         # Bản nguồn 2.311 câu, chỉ dùng để dựng bộ 750, không dùng để đánh giá
 │   ├── qa_benchmark.csv           # Cùng nội dung bản đầy đủ, định dạng CSV
 │   ├── build/                     # Tệp trung gian của quy trình dựng (đầu vào, bản đầy đủ, kiểm tra từng bản ghi)
@@ -240,6 +240,8 @@ d:\FoodHealthQA__\
 │   ├── constraint_model.py        # Tầng 3-4: Ràng buộc số học (pFoodReQ) & Guardrail an toàn y tế
 │   ├── pipeline.py                # Tích hợp End-to-End toàn bộ luồng xử lý
 │   ├── dynamic_qa.py              # Tầng QA động: hiểu câu hỏi, tra KB theo câu hỏi, vết tra cứu, khoảng trống tri thức
+│   ├── label_absence.py           # NOT_DECLARED: câu hỏi nhắm chất/nhóm chất/dị nguyên mà nhãn không kê khai → CAUTION, không phải SAFE
+│   ├── reading_order.py           # Thử nghiệm thứ tự đọc theo cột (XY-cut) cho khung chữ OCR; chưa dùng trong đường OCR chính
 │   ├── benchmark.py               # Đo lường khoa học: Exact Match, F1, Citation Precision/Recall
 │   └── ablation.py                # Kịch bản Ablation Study thành phần lõi
 ├── scripts_research/              # Các công cụ phục vụ nghiên cứu & thực nghiệm
@@ -257,5 +259,5 @@ d:\FoodHealthQA__\
 │   ├── MO_TA_BO_DANH_GIA_750_CAU.md           # Mô tả bộ đánh giá 750 câu
 │   ├── QUY_TRINH_3_CAU_HINH_HE_THONG.md       # Báo cáo quy trình chi tiết 3 cấu hình
 │   └── BAO_CAO_DANH_GIA_BENCHMARK_CHUNG_CU.md # Cách tạo và kiểm chứng bộ 750 câu
-└── tests/                         # Bộ kiểm thử tự động (282 test đạt tại 2026-11-13, gồm test_dynamic_qa.py, test_passage_retriever.py, test_dense_retrieval.py, test_llm_provider.py, test_llm_keys.py, test_compare_runner.py, test_citation_compliance.py)
+└── tests/                         # Bộ kiểm thử tự động (550 test đạt tại 2026-11-27, 1 lỗi đã biết ở test_kb_expansion; gồm test_engine_gap_rules.py, test_label_absence.py, test_label_rules.py, test_dynamic_qa.py, test_passage_retriever.py, test_dense_retrieval.py, test_llm_provider.py, test_llm_keys.py, test_compare_runner.py, test_citation_compliance.py)
 ```

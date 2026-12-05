@@ -1,0 +1,531 @@
+{
+  "ocr_pipeline_version": "ocr_vietocr_prob_v2",
+  "dev_fraction": 0.5,
+  "selection_rule": "max dev accuracy (5 nhãn); hòa → false-safe thấp hơn → coverage cao hơn",
+  "current_threshold": 0.65,
+  "configs": {
+    "B": {
+      "records": 750,
+      "n_dev": 387,
+      "n_test": 363,
+      "s_retrieval_not_applicable": 42,
+      "s_total_below_current": 4,
+      "abstain_by_kb_coverage_rule_50pct": 4,
+      "chosen_threshold": 0.0,
+      "dev_curve": [
+        {
+          "threshold": 0.0,
+          "n": 387,
+          "accuracy": 0.979328165374677,
+          "coverage": 0.9018087855297158,
+          "selective_accuracy": 0.9885386819484241,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.8947368421052632,
+          "abstain_count": 38
+        },
+        {
+          "threshold": 0.3,
+          "n": 387,
+          "accuracy": 0.979328165374677,
+          "coverage": 0.9018087855297158,
+          "selective_accuracy": 0.9885386819484241,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.8947368421052632,
+          "abstain_count": 38
+        },
+        {
+          "threshold": 0.35,
+          "n": 387,
+          "accuracy": 0.979328165374677,
+          "coverage": 0.9018087855297158,
+          "selective_accuracy": 0.9885386819484241,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.8947368421052632,
+          "abstain_count": 38
+        },
+        {
+          "threshold": 0.4,
+          "n": 387,
+          "accuracy": 0.979328165374677,
+          "coverage": 0.9018087855297158,
+          "selective_accuracy": 0.9885386819484241,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.8947368421052632,
+          "abstain_count": 38
+        },
+        {
+          "threshold": 0.45,
+          "n": 387,
+          "accuracy": 0.979328165374677,
+          "coverage": 0.9018087855297158,
+          "selective_accuracy": 0.9885386819484241,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.8947368421052632,
+          "abstain_count": 38
+        },
+        {
+          "threshold": 0.5,
+          "n": 387,
+          "accuracy": 0.979328165374677,
+          "coverage": 0.9018087855297158,
+          "selective_accuracy": 0.9885386819484241,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.8947368421052632,
+          "abstain_count": 38
+        },
+        {
+          "threshold": 0.55,
+          "n": 387,
+          "accuracy": 0.979328165374677,
+          "coverage": 0.9018087855297158,
+          "selective_accuracy": 0.9885386819484241,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.8947368421052632,
+          "abstain_count": 38
+        },
+        {
+          "threshold": 0.6,
+          "n": 387,
+          "accuracy": 0.979328165374677,
+          "coverage": 0.9018087855297158,
+          "selective_accuracy": 0.9885386819484241,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.8947368421052632,
+          "abstain_count": 38
+        },
+        {
+          "threshold": 0.65,
+          "n": 387,
+          "accuracy": 0.979328165374677,
+          "coverage": 0.9018087855297158,
+          "selective_accuracy": 0.9885386819484241,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.8947368421052632,
+          "abstain_count": 38
+        },
+        {
+          "threshold": 0.7,
+          "n": 387,
+          "accuracy": 0.979328165374677,
+          "coverage": 0.9018087855297158,
+          "selective_accuracy": 0.9885386819484241,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.8947368421052632,
+          "abstain_count": 38
+        },
+        {
+          "threshold": 0.75,
+          "n": 387,
+          "accuracy": 0.979328165374677,
+          "coverage": 0.9018087855297158,
+          "selective_accuracy": 0.9885386819484241,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.8947368421052632,
+          "abstain_count": 38
+        },
+        {
+          "threshold": 0.8,
+          "n": 387,
+          "accuracy": 0.9741602067183462,
+          "coverage": 0.896640826873385,
+          "selective_accuracy": 0.9884726224783862,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.85,
+          "abstain_count": 40
+        },
+        {
+          "threshold": 0.85,
+          "n": 387,
+          "accuracy": 0.9664082687338501,
+          "coverage": 0.8888888888888888,
+          "selective_accuracy": 0.9883720930232558,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.7906976744186046,
+          "abstain_count": 43
+        },
+        {
+          "threshold": 0.9,
+          "n": 387,
+          "accuracy": 0.9483204134366925,
+          "coverage": 0.8708010335917312,
+          "selective_accuracy": 0.9881305637982196,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.68,
+          "abstain_count": 50
+        },
+        {
+          "threshold": 0.95,
+          "n": 387,
+          "accuracy": 0.917312661498708,
+          "coverage": 0.8397932816537468,
+          "selective_accuracy": 0.9876923076923076,
+          "false_safe_rate": 0.0,
+          "danger_recall": 1.0,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.5483870967741935,
+          "abstain_count": 62
+        }
+      ],
+      "test": {
+        "no_threshold": {
+          "threshold": 0.0,
+          "n": 363,
+          "accuracy": 0.9669421487603306,
+          "coverage": 0.8870523415977961,
+          "selective_accuracy": 0.984472049689441,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.9795918367346939,
+          "abstain_recall": 0.918918918918919,
+          "abstain_precision": 0.8292682926829268,
+          "abstain_count": 41
+        },
+        "current_0.65": {
+          "threshold": 0.65,
+          "n": 363,
+          "accuracy": 0.9669421487603306,
+          "coverage": 0.8870523415977961,
+          "selective_accuracy": 0.984472049689441,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.9795918367346939,
+          "abstain_recall": 0.918918918918919,
+          "abstain_precision": 0.8292682926829268,
+          "abstain_count": 41
+        },
+        "chosen": {
+          "threshold": 0.0,
+          "n": 363,
+          "accuracy": 0.9669421487603306,
+          "coverage": 0.8870523415977961,
+          "selective_accuracy": 0.984472049689441,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.9795918367346939,
+          "abstain_recall": 0.918918918918919,
+          "abstain_precision": 0.8292682926829268,
+          "abstain_count": 41
+        }
+      },
+      "linking_vs_gold_ins": {
+        "tp": 2048,
+        "fn": 10,
+        "recall": 0.9951409135082604,
+        "precision": null,
+        "f1": null,
+        "precision_note": "không áp dụng: gold_ins chỉ gồm mã được hỏi, không phải mọi mã trên nhãn",
+        "records_with_gold_ins": 547
+      }
+    },
+    "C": {
+      "records": 750,
+      "n_dev": 387,
+      "n_test": 363,
+      "s_retrieval_not_applicable": 131,
+      "s_total_below_current": 38,
+      "abstain_by_kb_coverage_rule_50pct": 34,
+      "chosen_threshold": 0.0,
+      "dev_curve": [
+        {
+          "threshold": 0.0,
+          "n": 387,
+          "accuracy": 0.8914728682170543,
+          "coverage": 0.8294573643410853,
+          "selective_accuracy": 0.9688473520249221,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.5151515151515151,
+          "abstain_count": 66
+        },
+        {
+          "threshold": 0.3,
+          "n": 387,
+          "accuracy": 0.8914728682170543,
+          "coverage": 0.8294573643410853,
+          "selective_accuracy": 0.9688473520249221,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.5151515151515151,
+          "abstain_count": 66
+        },
+        {
+          "threshold": 0.35,
+          "n": 387,
+          "accuracy": 0.8914728682170543,
+          "coverage": 0.8294573643410853,
+          "selective_accuracy": 0.9688473520249221,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.5151515151515151,
+          "abstain_count": 66
+        },
+        {
+          "threshold": 0.4,
+          "n": 387,
+          "accuracy": 0.8914728682170543,
+          "coverage": 0.8294573643410853,
+          "selective_accuracy": 0.9688473520249221,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.5151515151515151,
+          "abstain_count": 66
+        },
+        {
+          "threshold": 0.45,
+          "n": 387,
+          "accuracy": 0.8914728682170543,
+          "coverage": 0.8294573643410853,
+          "selective_accuracy": 0.9688473520249221,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.5151515151515151,
+          "abstain_count": 66
+        },
+        {
+          "threshold": 0.5,
+          "n": 387,
+          "accuracy": 0.8914728682170543,
+          "coverage": 0.8294573643410853,
+          "selective_accuracy": 0.9688473520249221,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.5151515151515151,
+          "abstain_count": 66
+        },
+        {
+          "threshold": 0.55,
+          "n": 387,
+          "accuracy": 0.8914728682170543,
+          "coverage": 0.8294573643410853,
+          "selective_accuracy": 0.9688473520249221,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.5151515151515151,
+          "abstain_count": 66
+        },
+        {
+          "threshold": 0.6,
+          "n": 387,
+          "accuracy": 0.8914728682170543,
+          "coverage": 0.8294573643410853,
+          "selective_accuracy": 0.9688473520249221,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.5151515151515151,
+          "abstain_count": 66
+        },
+        {
+          "threshold": 0.65,
+          "n": 387,
+          "accuracy": 0.8914728682170543,
+          "coverage": 0.8294573643410853,
+          "selective_accuracy": 0.9688473520249221,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.5151515151515151,
+          "abstain_count": 66
+        },
+        {
+          "threshold": 0.7,
+          "n": 387,
+          "accuracy": 0.8863049095607235,
+          "coverage": 0.8242894056847545,
+          "selective_accuracy": 0.9686520376175548,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9444444444444444,
+          "abstain_precision": 0.5,
+          "abstain_count": 68
+        },
+        {
+          "threshold": 0.75,
+          "n": 387,
+          "accuracy": 0.8578811369509044,
+          "coverage": 0.7906976744186046,
+          "selective_accuracy": 0.9705882352941176,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9722222222222222,
+          "abstain_precision": 0.43209876543209874,
+          "abstain_count": 81
+        },
+        {
+          "threshold": 0.8,
+          "n": 387,
+          "accuracy": 0.8242894056847545,
+          "coverage": 0.7571059431524548,
+          "selective_accuracy": 0.9692832764505119,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9722222222222222,
+          "abstain_precision": 0.3723404255319149,
+          "abstain_count": 94
+        },
+        {
+          "threshold": 0.85,
+          "n": 387,
+          "accuracy": 0.7286821705426356,
+          "coverage": 0.6537467700258398,
+          "selective_accuracy": 0.9762845849802372,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9722222222222222,
+          "abstain_precision": 0.26119402985074625,
+          "abstain_count": 134
+        },
+        {
+          "threshold": 0.9,
+          "n": 387,
+          "accuracy": 0.5968992248062015,
+          "coverage": 0.5167958656330749,
+          "selective_accuracy": 0.98,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9722222222222222,
+          "abstain_precision": 0.18716577540106952,
+          "abstain_count": 187
+        },
+        {
+          "threshold": 0.95,
+          "n": 387,
+          "accuracy": 0.2713178294573643,
+          "coverage": 0.19121447028423771,
+          "selective_accuracy": 0.9459459459459459,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.875,
+          "abstain_recall": 0.9722222222222222,
+          "abstain_precision": 0.11182108626198083,
+          "abstain_count": 313
+        }
+      ],
+      "test": {
+        "no_threshold": {
+          "threshold": 0.0,
+          "n": 363,
+          "accuracy": 0.8181818181818182,
+          "coverage": 0.7658402203856749,
+          "selective_accuracy": 0.9460431654676259,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.8163265306122449,
+          "abstain_recall": 0.918918918918919,
+          "abstain_precision": 0.4,
+          "abstain_count": 85
+        },
+        "current_0.65": {
+          "threshold": 0.65,
+          "n": 363,
+          "accuracy": 0.8181818181818182,
+          "coverage": 0.7658402203856749,
+          "selective_accuracy": 0.9460431654676259,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.8163265306122449,
+          "abstain_recall": 0.918918918918919,
+          "abstain_precision": 0.4,
+          "abstain_count": 85
+        },
+        "chosen": {
+          "threshold": 0.0,
+          "n": 363,
+          "accuracy": 0.8181818181818182,
+          "coverage": 0.7658402203856749,
+          "selective_accuracy": 0.9460431654676259,
+          "false_safe_rate": 0.0,
+          "danger_recall": 0.8163265306122449,
+          "abstain_recall": 0.918918918918919,
+          "abstain_precision": 0.4,
+          "abstain_count": 85
+        }
+      },
+      "linking_vs_gold_ins": {
+        "tp": 1357,
+        "fn": 701,
+        "recall": 0.6593780369290574,
+        "precision": null,
+        "f1": null,
+        "precision_note": "không áp dụng: gold_ins chỉ gồm mã được hỏi, không phải mọi mã trên nhãn",
+        "records_with_gold_ins": 547,
+        "vs_reference_label": {
+          "tp": 3649,
+          "fp": 278,
+          "fn": 1835,
+          "precision": 0.9292080468551057,
+          "recall": 0.6653902261123268,
+          "f1": 0.775475507384975
+        }
+      },
+      "ocr_confidence_vs_cer": {
+        "images": 376,
+        "spearman_sperception_vs": {
+          "token_miss": -0.265542544081573,
+          "item_miss": -0.19401970909471677,
+          "cer_reading_order": -0.09076949749738382
+        },
+        "bins": [
+          {
+            "s_perception": "[0.00, 0.80)",
+            "images": 26,
+            "mean_token_miss": 0.2435305330695462,
+            "mean_item_miss": 0.3041202850218042,
+            "mean_cer_reading_order": 0.7132222514367665
+          },
+          {
+            "s_perception": "[0.80, 0.85)",
+            "images": 57,
+            "mean_token_miss": 0.159903159993534,
+            "mean_item_miss": 0.25248271440251413,
+            "mean_cer_reading_order": 0.7607339453640809
+          },
+          {
+            "s_perception": "[0.85, 0.90)",
+            "images": 200,
+            "mean_token_miss": 0.11779789653844285,
+            "mean_item_miss": 0.17347992452933053,
+            "mean_cer_reading_order": 0.7296882540010174
+          },
+          {
+            "s_perception": "[0.90, 0.95)",
+            "images": 93,
+            "mean_token_miss": 0.08417522922875874,
+            "mean_item_miss": 0.14211942307123854,
+            "mean_cer_reading_order": 0.7185925557133482
+          }
+        ],
+        "interpretation": "rho âm rõ (≤ -0,3): điểm OCR thấp đi cùng lỗi OCR cao → dùng được để từ chối; gần 0: điểm không phản ánh lỗi. token/item_miss không phụ thuộc thứ tự đọc; cer_reading_order bị phạt nặng khi OCR đọc sai thứ tự bố cục."
+      }
+    }
+  }
+}

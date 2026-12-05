@@ -1,0 +1,81 @@
+{
+  "runs": "D:\\FoodHealthQA__\\data\\calibration_v1_2\\rule_runs.jsonl",
+  "rules_version": "rules_v6_pku_pal_flags_scoped_adi_pp_v10_pal_statement_stops",
+  "images": 376,
+  "s_perception_range": [
+    0.5182475377669125,
+    0.9237369726377572
+  ],
+  "bootstrap": {
+    "reps": 2000,
+    "seed": 12345
+  },
+  "spearman_sperception_vs": {
+    "token_miss": {
+      "n_images": 376,
+      "rho": -0.2655425440815731,
+      "ci95": [
+        -0.3602757514054287,
+        -0.16641718215295706
+      ]
+    },
+    "item_miss": {
+      "n_images": 376,
+      "rho": -0.19401970909471677,
+      "ci95": [
+        -0.2927586921791441,
+        -0.09511995364873786
+      ]
+    },
+    "cer": {
+      "n_images": 376,
+      "rho": -0.09076949749738382,
+      "ci95": [
+        -0.1881498144647826,
+        0.009856695101141393
+      ]
+    },
+    "code_miss": {
+      "n_images": 341,
+      "rho": -0.15166567432909464,
+      "ci95": [
+        -0.25446917453358237,
+        -0.05220921444220932
+      ]
+    }
+  },
+  "bins": [
+    {
+      "s_perception": "[0.00, 0.80)",
+      "images": 26,
+      "mean_token_miss": 0.2435305330695462,
+      "mean_item_miss": 0.3041202850218042,
+      "mean_cer": 0.7132222514367665,
+      "mean_code_miss": 0.42371031746031745
+    },
+    {
+      "s_perception": "[0.80, 0.85)",
+      "images": 57,
+      "mean_token_miss": 0.159903159993534,
+      "mean_item_miss": 0.25248271440251413,
+      "mean_cer": 0.7607339453640809,
+      "mean_code_miss": 0.3750104942261805
+    },
+    {
+      "s_perception": "[0.85, 0.90)",
+      "images": 200,
+      "mean_token_miss": 0.11779789653844285,
+      "mean_item_miss": 0.17347992452933053,
+      "mean_cer": 0.7296882540010174,
+      "mean_code_miss": 0.2565623187948423
+    },
+    {
+      "s_perception": "[0.90, 0.95)",
+      "images": 93,
+      "mean_token_miss": 0.08417522922875874,
+      "mean_item_miss": 0.14211942307123854,
+      "mean_cer": 0.7185925557133482,
+      "mean_code_miss": 0.27807032556683114
+    }
+  ]
+}

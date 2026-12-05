@@ -530,7 +530,7 @@ def build_recognition_summary(linked_results) -> list[dict]:
 
 def condition_gap_groups(evaluation) -> list[str]:
     """Tên các bệnh nền người dùng khai mà KB không có dữ liệu phụ gia nào (từ abstention.condition_notes).
-    Dùng để KHÔNG hiển thị ô "an toàn/không thấy điểm cần lưu ý" như thể bệnh nền đã được xét."""
+    Dùng để KHÔNG hiển thị ô "an toàn/chưa có cảnh báo cho hồ sơ của bạn" như thể bệnh nền đã được xét."""
     return [n.get("group", "") for n in (evaluation or {}).get("population_notes") or []
             if n.get("code") == "CONDITION_NO_ADDITIVE_EVIDENCE"]
 
@@ -554,9 +554,14 @@ def _join_names(items, limit=3) -> str:
     return text + (f" (và {rest} chất khác)" if rest > 0 else "")
 
 
-def build_bottom_line(evaluation, rec_rows, profile_text="", declared=False, allergen_names=None) -> str:
+def build_bottom_line(evaluation, rec_rows, profile_text="", declared=False, allergen_names=None,
+                      gap_advice: str = "", label_allergens: str = "") -> str:
     """Câu "Tóm lại" cuối câu trả lời: VỚI AI · THẤY GÌ · NÊN LÀM GÌ, bằng lời thường, dựng từ kết quả bộ luật
-    (không do mô hình ngôn ngữ viết, nên luôn khớp với kết luận). `allergen_names(alerts)` → tên dị nguyên gọn ("sữa, tôm")."""
+    (không do mô hình ngôn ngữ viết, nên luôn khớp với kết luận). `allergen_names(alerts)` → tên dị nguyên gọn ("sữa, tôm").
+    gap_advice: gợi ý ứng với lý do chính khi "chưa đủ thông tin" (insufficiency_items) — thay cho lời khuyên chung
+    "chụp lại nhãn", vốn sai khi ảnh rõ mà lỗi nằm ở khâu sau OCR.
+    label_allergens: dị nguyên phổ biến có trên nhãn mà hồ sơ chưa khai ("cá và mè") — khi không có cảnh báo, câu
+    "Tóm lại" nhắc thêm để không nói "chưa thấy gì cần tránh" trái với mục Lưu ý. Chỉ đổi chữ, không đổi kết luận."""
     ev = evaluation or {}
     status = str(ev.get("status") or "").upper()
     alerts = ev.get("alerts") or []
@@ -596,8 +601,12 @@ def build_bottom_line(evaluation, rec_rows, profile_text="", declared=False, all
         if ev.get("scope_issues"):
             return ("**Chưa thể trả lời** vì câu hỏi cần ý kiến y khoa; hệ thống chỉ sàng lọc nhãn thực phẩm. "
                     "Bạn hãy hỏi bác sĩ, dược sĩ hoặc chuyên gia dinh dưỡng.")
-        todo = "; ".join(dict.fromkeys(needs)) if needs else "chụp lại nhãn rõ hơn, đủ phần thành phần và cảnh báo dị nguyên"
-        return f"**Chưa thể kết luận** vì thông tin trên nhãn chưa đủ. Bạn có thể {todo}."
+        if needs:
+            return f"**Chưa thể kết luận** vì thông tin trên nhãn chưa đủ. Bạn có thể {'; '.join(dict.fromkeys(needs))}."
+        if gap_advice:
+            return f"**Chưa thể kết luận** với dữ liệu hiện có. {gap_advice}"
+        return ("**Chưa thể kết luận** vì thông tin trên nhãn chưa đủ. Bạn có thể chụp lại nhãn rõ hơn, đủ phần thành "
+                "phần và cảnh báo dị nguyên.")
     gap = condition_gap_groups(ev)
     if gap:
         return (f"**Chưa thể nói sản phẩm có hợp với {_join_names(gap)} hay không** vì hệ thống chưa có dữ liệu về bệnh này. "
@@ -605,12 +614,15 @@ def build_bottom_line(evaluation, rec_rows, profile_text="", declared=False, all
     linked = [r for r in rows if r.get("status") == "linked"]
     unlinked = [r for r in rows if r.get("status") != "linked"]
     seen = _join_names([str(r.get("name", "")).split(" (")[0] for r in linked]) or ""
+    allergen_tail = (f" Nhãn có {label_allergens} — dị nguyên phổ biến; nếu có dị ứng, hãy khai báo trong hồ sơ."
+                     if label_allergens else "")
     if not linked:
-        return (f"{who}: máy chưa nhận diện được phụ gia nào trên nhãn nên **chưa thấy gì cần tránh**, nhưng kết quả này "
-                "chưa chắc chắn. Hãy tự đọc lại phần thành phần trên bao bì.")
+        found = ("**chưa thấy phụ gia nào cần tránh**" if label_allergens else "**chưa thấy gì cần tránh**")
+        return (f"{who}: trong chữ đọc được từ nhãn không có mã INS/E hay tên phụ gia nào nên {found}.{allergen_tail} "
+                "Kết quả này chưa chắc chắn vì máy có thể đọc sót chữ — hãy tự đọc lại phần thành phần trên bao bì.")
     tail = (f" Có {len(unlinked)} cụm chữ máy chưa nhận diện được, bạn nên tự đối chiếu với nhãn." if unlinked else
             " Máy có thể đọc nhầm chữ, nên hãy so lại với ảnh nhãn nếu bạn dị ứng nặng.")
-    return (f"{who}: trong {len(linked)} phụ gia máy đọc được ({seen}), **chưa thấy chất nào cần tránh**. "
+    return (f"{who}: trong {len(linked)} phụ gia máy đọc được ({seen}), **chưa thấy chất nào cần tránh**.{allergen_tail} "
             f"Đây là kết quả sàng lọc, chưa phải bảo đảm an toàn.{tail}")
 
 
@@ -700,33 +712,127 @@ def classify_domain(qa: dict | None, evaluation: dict | None, persona: dict | No
 
 # ── Lý do "không đủ bằng chứng" ────────────────────────────────────────────────────────────────
 
-def insufficiency_reasons(evaluation: dict, ocr_result: dict | None, linked_results, passages, qa: dict | None) -> list[str]:
-    """Các lý do cụ thể khiến câu trả lời chưa đủ căn cứ (rỗng nếu đủ)."""
+# Nhóm phụ gia của cụm chữ (category do bộ tách thành phần gán) → tên tiếng Việt để giải thích
+_CATEGORY_VI = {
+    "preservative": "chất bảo quản", "colorant": "phẩm màu", "color": "phẩm màu", "sweetener": "chất tạo ngọt",
+    "emulsifier": "chất nhũ hóa", "thickener": "chất làm dày", "stabilizer": "chất ổn định",
+    "antioxidant": "chất chống oxy hóa", "flavor_enhancer": "chất điều vị", "acidity_regulator": "chất điều chỉnh độ axit",
+}
+_NEGATED_CLAIM = re.compile(r"\b(khong|chang)\s+(su dung|dung|chua|co|them|bo sung)\b")
+# Câu chung chung của bộ luật (pipeline._evaluate_safety_core) — đã được diễn đạt lại cụ thể ở dưới nên không lặp lại
+_GENERIC_PIPELINE_REASONS = ("Độ tin cậy OCR hoặc độ phù hợp truy xuất dưới ngưỡng",
+                             "Hệ thống không tìm thấy đủ thực thể trong KB")
+
+
+def _fold_vi(text: str) -> str:
+    import unicodedata
+    t = unicodedata.normalize("NFD", str(text or "").lower().replace("đ", "d"))
+    return "".join(c for c in t if unicodedata.category(c) != "Mn")
+
+
+def _additive_categories() -> set:
+    try:
+        from modules.pipeline import _ADDITIVE_ENTITY_CATEGORIES
+        return set(_ADDITIVE_ENTITY_CATEGORIES)
+    except Exception:  # noqa: BLE001 — không nạp được pipeline (kiểm thử độc lập) → dùng bảng tên ở trên
+        return set(_CATEGORY_VI) | {"additive"}
+
+
+_ADVICE_RESHOOT = "Chụp lại ảnh rõ nét, đủ sáng, thẳng góc với phần Thành phần."
+
+
+def insufficiency_items(evaluation: dict, ocr_result: dict | None, linked_results, passages,
+                        qa: dict | None) -> list[dict]:
+    """Các lý do CỤ THỂ khiến câu trả lời chưa đủ căn cứ (rỗng nếu đủ), xếp theo nguyên nhân gốc trước.
+
+    Mỗi mục: {"kind", "reason", "advice"}. Lý do nêu đúng cụm chữ / con số gây ra nó; gợi ý ứng với ĐÚNG nguyên nhân đó
+    (chỉ khuyên chụp lại ảnh khi nguyên nhân là ảnh; lỗi do khâu tách/liên kết sau OCR thì không đổ cho ảnh).
+    kind: ocr_empty · ocr_low · unlinked_additive · no_additive · score_low · no_passage · other."""
     threshold = _abstain_threshold()
-    reasons: list[str] = []
+    items: list[dict] = []
     ocr_result = ocr_result or {}
+    linked_results = list(linked_results or [])
     s_perception = float(evaluation.get("s_perception", 1.0) or 0.0)
     s_total = float(evaluation.get("s_total", 1.0) or 0.0)
+    s_retrieval = evaluation.get("s_retrieval")
 
+    def add(kind, reason, advice=""):
+        if reason and all(reason != it["reason"] for it in items):
+            items.append({"kind": kind, "reason": reason, "advice": advice})
+
+    def num(x):   # số hiển thị: hai chữ số, dấu phẩy thập phân
+        return f"{float(x):.2f}".replace(".", ",")
+
+    # 1) Đọc ảnh — chỉ ở đây mới khuyên chụp lại
     if not str(ocr_result.get("full_text", "")).strip():
-        reasons.append("Không đọc được chữ nào trên ảnh: ảnh có thể quá mờ, tối hoặc không chứa bảng thành phần.")
+        add("ocr_empty", "Không đọc được chữ nào trên ảnh: ảnh có thể quá mờ, tối hoặc không chứa bảng thành phần.",
+            _ADVICE_RESHOOT)
     elif s_perception < threshold:
-        reasons.append(f"Ảnh khó đọc: độ tin cậy OCR {s_perception:.2f} thấp hơn ngưỡng {threshold:.2f}.")
+        add("ocr_low", f"Ảnh khó đọc: độ tin cậy OCR {num(s_perception)} thấp hơn ngưỡng {num(threshold)}.",
+            "Chụp lại gần hơn, đủ sáng, tránh lóa và nghiêng; hoặc so chữ máy đọc với bao bì ở tab Nhãn đã đọc.")
 
-    if not any(item.get("matched_entity") for item in (linked_results or [])):
-        reasons.append("Không nhận diện được phụ gia hoặc dị nguyên nào trong thành phần đọc được.")
+    # 2) Cụm chữ được xếp là phụ gia nhưng không khớp phụ gia nào trong cơ sở tri thức (kéo điểm liên kết xuống)
+    add_cats = _additive_categories()
+    unlinked_add = [it for it in linked_results if not it.get("matched_entity") and it.get("category") in add_cats]
+    for it in unlinked_add[:2]:
+        raw = str(it.get("raw_mention") or it.get("mention") or "").strip()
+        kind = _CATEGORY_VI.get(str(it.get("category")), "phụ gia")
+        if _NEGATED_CLAIM.search(_fold_vi(raw)):
+            add("unlinked_additive",
+                f"Cụm chữ “{_clip(raw, 90)}” được hiểu là khai báo {kind} nhưng không khớp phụ gia nào trong cơ sở tri "
+                "thức. Đây là câu cam kết dạng “không sử dụng…”, không phải thành phần, nhưng máy vẫn tính là một phụ "
+                "gia chưa nhận diện được.",
+                "Không cần chụp lại: lỗi do máy tách nhầm câu cam kết thành thành phần, không phải do ảnh.")
+        else:
+            add("unlinked_additive",
+                f"Cụm chữ “{_clip(raw, 90)}” được hiểu là khai báo {kind} nhưng không khớp phụ gia nào trong cơ sở "
+                "tri thức.",
+                "So cụm chữ này với bao bì ở tab Nhãn đã đọc. Nếu bao bì có mã INS/E cho chất này, hãy hỏi trực tiếp "
+                "theo mã, vd “E211 có an toàn không?”.")
+    if len(unlinked_add) > 2:
+        add("unlinked_additive", f"… và {len(unlinked_add) - 2} cụm phụ gia khác cũng không khớp cơ sở tri thức.")
 
+    # 3) Không cụm nào khớp phụ gia. (Không quy cho "cụm dính do mất dấu phẩy": bộ dò định danh vẫn tìm được mã/tên
+    # phụ gia trong cụm dính — pipeline.link_all_mentions, docs/MO_TA_HE_THONG.md mục A2.) Chỉ nói "phụ gia":
+    # matched_entity là thực thể phụ gia; dị nguyên được dò riêng theo từ khóa (constraint_model).
+    if not any(item.get("matched_entity") for item in linked_results):
+        n = len(linked_results)
+        detail = f" trong {n} cụm thành phần đọc được" if n else " trong thành phần đọc được"
+        image_problem = any(it["kind"] in ("ocr_empty", "ocr_low") for it in items)
+        add("no_additive",
+            f"Không nhận diện được phụ gia nào{detail}: không có mã INS/E hay tên phụ gia nào trong cơ sở tri thức "
+            "xuất hiện trong chữ đọc được.",
+            "Có thể do ảnh khó đọc — xem gợi ý chụp lại ở trên." if image_problem else
+            "Có thể nhãn này không dùng phụ gia. So chữ máy đọc với bao bì ở tab Nhãn đã đọc; nếu bao bì có mã INS/E "
+            "mà máy bỏ sót, hãy hỏi trực tiếp theo mã đó.")
+
+    # 4) Điểm tin cậy tổng: nêu đúng phép tính và chỉ ra khâu gây điểm thấp
+    if s_total < threshold:
+        if isinstance(s_retrieval, (int, float)):
+            basis = evaluation.get("s_retrieval_basis") or ""
+            image_ok = s_perception >= threshold
+            add("score_low",
+                f"Điểm tin cậy tổng {num(s_total)} = ½ × đọc nhãn {num(s_perception)} + ½ × liên kết phụ gia "
+                f"{num(s_retrieval)}" + (f" ({basis})" if basis else "") + f", thấp hơn ngưỡng {num(threshold)}.",
+                "Điểm thấp do khâu liên kết phụ gia, không phải do ảnh — xem lý do về cụm chữ ở trên." if image_ok
+                else "Điểm thấp một phần do ảnh khó đọc — xem gợi ý chụp lại ở trên.")
+        else:
+            add("score_low", f"Điểm tin cậy tổng {num(s_total)} (bằng điểm đọc nhãn) thấp hơn ngưỡng {num(threshold)}.")
+
+    # 5) Truy xuất
     if not passages:
-        reasons.append("Không truy xuất được đoạn bằng chứng nào từ cơ sở tri thức cho câu hỏi này.")
+        add("no_passage", "Không truy xuất được đoạn bằng chứng nào từ cơ sở tri thức cho câu hỏi này.",
+            "Hỏi cụ thể về một phụ gia hoặc dị nguyên trên nhãn (vd “Sản phẩm có chứa sữa không?”) để hệ thống tra "
+            "quy chuẩn.")
 
     for reason in evaluation.get("abstention_reasons", []) or []:
-        if reason not in reasons:
-            reasons.append(str(reason))
+        if not str(reason).startswith(_GENERIC_PIPELINE_REASONS):
+            add("other", str(reason))
     for gap in (qa or {}).get("knowledge_gaps", []) or []:
-        text = gap.get("reason") if isinstance(gap, dict) else str(gap)
-        if text and text not in reasons:
-            reasons.append(text)
+        add("other", gap.get("reason") if isinstance(gap, dict) else str(gap))
+    return items
 
-    if s_total < threshold:
-        reasons.append(f"Điểm tin cậy tổng thể {s_total:.2f} thấp hơn ngưỡng {threshold:.2f}.")
-    return reasons
+
+def insufficiency_reasons(evaluation: dict, ocr_result: dict | None, linked_results, passages, qa: dict | None) -> list[str]:
+    """Chỉ phần chữ lý do của insufficiency_items (giữ cho mã gọi cũ)."""
+    return [it["reason"] for it in insufficiency_items(evaluation, ocr_result, linked_results, passages, qa)]

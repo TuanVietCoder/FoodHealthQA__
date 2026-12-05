@@ -27,7 +27,7 @@ class AllergenAssessmentTests(unittest.TestCase):
             else:
                 self.assertEqual(a["verification_status"], IDENTITY, code)
                 self.assertEqual(a["groups"], [], code)  # không gán nhóm cứng khi nhãn chưa ghi nguồn
-        self.assertEqual(sorted(c for c, a in BY.items() if a["classification"] == "listed_substance"), ["INS 220", "INS 221"])
+        self.assertEqual(sorted(c for c, a in BY.items() if a["classification"] == "listed_substance"), ["INS 220", "INS 221", "INS 222", "INS 223"])
 
     def test_source_dependent_entries_name_the_possible_groups(self):
         for code, a in BY.items():

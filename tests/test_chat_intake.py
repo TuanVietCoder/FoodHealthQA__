@@ -66,6 +66,15 @@ class TestChatIntake(unittest.TestCase):
         self.assertEqual(r["question"], "Sản phẩm này có gây dị ứng không?")
         self.assertNotIn("allergens_add", r["profile"]["update"])
 
+    def test_fish_is_not_mistaken_for_filler_word_ca(self):
+        # bỏ dấu: "cá" (dị nguyên) == "cả" (từ đệm) — chỉ bỏ qua khi chữ gốc là "cả"
+        for text in ("bé dị ứng cá có ăn được không", "Tôi dị ứng cá, tôm"):
+            keys = [a["key"] for a in self.parse(text)["profile"]["update"].get("allergens_add", [])]
+            self.assertIn("fish", keys, text)
+        upd = self.parse("Tôi không dị ứng gì cả")["profile"]["update"]
+        self.assertTrue(upd.get("no_allergy"))
+        self.assertNotIn("allergens_add", upd)
+
     def test_symptom_as_allergen_is_warned_not_added(self):
         r = self.parse("Tôi dị ứng đau đầu")
         self.assertTrue(r["warnings"])
@@ -220,6 +229,10 @@ class TestChatIntake(unittest.TestCase):
         one_line = ("Convertive Nở với 1 Bánh xốp ong Deka Jumbo cá phê trắng White Coffee Tổng số phần ăn: 10; "
                     "Thành phần: Bột mì (34,242%), Đường")
         self.assertEqual(ci.guess_product_name(one_line), "Bánh xốp ong Deka Jumbo cá phê trắng")
+        # OCR một dòng liền: tiêu đề dính vào câu mô tả lặp lại đúng cụm đó (kể cả lỗi dấu) → chỉ giữ một lần
+        vio = ("Krường An Demit Vio Dầu Ăn DINH DƯỚNG Dầu ăn dinh dưõng VIO được làm từ 100% Hạt mệ tự nhiên "
+               "Thành phần: Dầu mè nguyên chất")
+        self.assertEqual(ci.guess_product_name(vio), "Dầu Ăn DINH DƯỚNG")
 
     def test_name_guess_rejects_usage_text_and_falls_back_to_filename(self):
         self.assertEqual(ci.guess_product_name("Tương SỬ DỤNG Dành cho trẻ từ 3 tuổi. Thành phần: đậu nành"), "")
@@ -241,6 +254,31 @@ class TestChatIntake(unittest.TestCase):
         self.assertIsNotNone(ci.validate_image(_png((60, 60)), "tiny.png")[1])
         self.assertIsNotNone(ci.validate_image(_png(noise=False), "blank.png")[1])
         self.assertIsNotNone(ci.validate_image(b"", "empty.png")[1])
+
+    def test_validate_image_applies_exif_rotation_like_config_c(self):
+        # ảnh điện thoại chụp dọc: điểm ảnh lưu ngang + thẻ EXIF Orientation=6. Cấu hình C đọc bằng cv2.imread (tự xoay)
+        # → chat phải cho ra cùng kích thước/hướng.
+        import os
+        import tempfile
+
+        import cv2
+        import numpy as np
+        from PIL import Image
+        rng = np.random.default_rng(0)
+        raw = Image.fromarray(rng.integers(0, 255, (300, 500, 3), dtype=np.uint8))   # rộng 500 × cao 300
+        exif = raw.getexif()
+        exif[274] = 6
+        buf = io.BytesIO()
+        raw.save(buf, format="JPEG", exif=exif.tobytes())
+        img, err = ci.validate_image(buf.getvalue(), "phone.jpg")
+        self.assertIsNone(err)
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "phone.jpg")
+            with open(path, "wb") as f:
+                f.write(buf.getvalue())
+            h, w = cv2.imread(path).shape[:2]
+        self.assertEqual(img.size, (w, h))
+        self.assertEqual(img.size, (300, 500))
 
 
 class TestLabelCorrection(unittest.TestCase):

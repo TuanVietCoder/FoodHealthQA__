@@ -113,7 +113,7 @@ def main():
         if not ok:
             ap.error(message)
     elif not llm_keys.get_pool().keys:
-        ap.error("Chưa có khóa Gemini (GEMINI_API_KEYS / gemini_keys.txt)")
+        ap.error("Chưa có khóa Gemini (GEMINI_API_KEYS trong .env)")
 
     records = [r for r in _load_jsonl(Path(args.benchmark)) if is_evaluation_eligible(r)]
     sample = stratified_sample(records, args.questions, args.seed)

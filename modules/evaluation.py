@@ -132,6 +132,17 @@ def prediction_evidence(prediction, reference):
     return "\n".join(part for part in parts if part.strip())
 
 
+ANSWER_REFUSED_PREFIX = "answer_refused_no_source"
+
+
+def is_answer_refusal(prediction):
+    """Hệ thống CỐ Ý không hiển thị câu trả lời của LLM vì không bám nguồn (pipeline.check_answer_sources: dẫn nguồn
+    ngoài bằng chứng, không dẫn nguồn, hoặc tự ghi nhãn khác bộ luật). Người dùng vẫn thấy kết luận của bộ luật.
+    Đây là một KẾT QUẢ hợp lệ của hệ thống, không phải lỗi chạy: nhãn chấm theo `safety_label` của bộ luật, các chỉ số
+    câu trả lời tính như không có câu trả lời, và tỉ lệ bị chặn được báo riêng."""
+    return str((prediction or {}).get("error") or "").startswith(ANSWER_REFUSED_PREFIX)
+
+
 def evaluate_single(prediction, reference):
     """
     Đánh giá một cặp prediction/reference, trả về dict chỉ số chi tiết.
@@ -182,6 +193,7 @@ def evaluate_single(prediction, reference):
     return {
         "id": reference["id"],
         "domain": reference.get("domain", "unknown"),
+        "category": reference.get("category_key") or "unknown",
         "exact_match": em,
         "token_f1": f1,
         "citation_precision": citation_precision,
@@ -196,6 +208,7 @@ def evaluate_single(prediction, reference):
         "groundedness": grounded,
         "groundedness_method": groundedness_method,
         "faithfulness": faithful,
+        "answer_refused": is_answer_refusal(prediction),
     }
 
 
@@ -284,6 +297,10 @@ def aggregate_metrics(item_results):
 
     result["abstention_rate_predicted"] = abstain_pred / n
     result["abstention_rate_gold"] = abstain_gold / n
+    # câu trả lời LLM bị chặn vì không bám nguồn (người dùng chỉ thấy kết luận bộ luật); EM/F1/trích dẫn của các câu
+    # này được tính như không có câu trả lời
+    result["answer_refused_count"] = sum(1 for r in item_results if r.get("answer_refused"))
+    result["answer_refusal_rate"] = result["answer_refused_count"] / n
 
     if grounded_vals:
         result["groundedness"] = sum(
@@ -344,6 +361,14 @@ def evaluate_config(references, predictions, config_name="default"):
         domain: aggregate_metrics(items)
         for domain, items in sorted(domain_groups.items())
     }
+    # 6 trụ cột chuyên môn (category_key) — cách chia chính của bộ đánh giá (báo cáo Bảng 4.1)
+    category_groups = defaultdict(list)
+    for r in item_results:
+        category_groups[r["category"]].append(r)
+    per_category = {
+        cat: aggregate_metrics(items)
+        for cat, items in sorted(category_groups.items())
+    }
 
     cm = compute_confusion_matrix(gold_labels, pred_labels)
 
@@ -351,6 +376,7 @@ def evaluate_config(references, predictions, config_name="default"):
         "config": config_name,
         "overall": overall,
         "per_domain": per_domain,
+        "per_category": per_category,
         "confusion_matrix": cm,
         "missing_predictions": missing,
         "extra_predictions": extra,

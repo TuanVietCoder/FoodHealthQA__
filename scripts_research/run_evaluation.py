@@ -30,6 +30,7 @@ if PROJECT_ROOT not in sys.path:
 
 sys.stdout.reconfigure(encoding="utf-8")
 
+from modules.evaluation import is_answer_refusal  # noqa: E402
 from modules.benchmark_manifest import (
     get_active_benchmark_path,
     get_default_eval_benchmark_path,
@@ -73,8 +74,12 @@ def _prediction_integrity(references, predictions, expected_config=None):
     )
     missing = sorted(gold_ids - prediction_ids)
     extra = sorted(prediction_ids - gold_ids)
-    failed = [record.get("id") for record in predictions if record.get("error")]
-    empty = [record.get("id") for record in predictions if not str(record.get("answer", "")).strip()]
+    # Câu trả lời bị chặn vì không bám nguồn là kết quả hợp lệ của hệ thống (xem evaluation.is_answer_refusal),
+    # không phải lỗi chạy: không chặn việc chấm, được đếm riêng.
+    refused = [record.get("id") for record in predictions if is_answer_refusal(record)]
+    failed = [record.get("id") for record in predictions if record.get("error") and not is_answer_refusal(record)]
+    empty = [record.get("id") for record in predictions
+             if not str(record.get("answer", "")).strip() and not is_answer_refusal(record)]
     non_real = [
         record.get("id") for record in predictions
         if record.get("evaluation_type") != "real"
@@ -91,6 +96,7 @@ def _prediction_integrity(references, predictions, expected_config=None):
         "empty": empty,
         "non_real": non_real,
         "wrong_config": wrong_config,
+        "answer_refused": refused,
         "complete": not (
             missing or extra or duplicates or failed or empty or non_real or wrong_config
         ),
@@ -213,6 +219,9 @@ def main():
     for name, predictions in configs.items():
         integrity = _prediction_integrity(references, predictions, expected_config=name[0])
         integrity_by_config[name] = integrity
+        if integrity["answer_refused"]:
+            print(f"[INFO] {name}: {len(integrity['answer_refused'])} câu trả lời LLM bị chặn vì không bám nguồn "
+                  "(chấm nhãn theo bộ luật, câu trả lời tính là không có)")
         if not integrity["complete"]:
             print(
                 f"[ERROR] {name} không đầy đủ: missing={len(integrity['missing'])}, "
@@ -292,6 +301,7 @@ def main():
         serializable = {
             "overall": result["overall"],
             "per_domain": result["per_domain"],
+            "per_category": result["per_category"],
             "confusion_matrix": result["confusion_matrix"],
             "missing_predictions": result["missing_predictions"],
             "extra_predictions": result["extra_predictions"],
