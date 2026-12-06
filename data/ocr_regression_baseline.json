@@ -6,9 +6,9 @@
   "raw_token_recall": 0.8776631522981974,
   "code_precision": 0.9429747207524986,
   "code_recall": 0.6655601659751037,
-  "allergen_precision": 0.9683877766069547,
-  "allergen_recall": 0.7563786008230453,
-  "fake_allergens": 30,
+  "allergen_precision": 0.9696016771488469,
+  "allergen_recall": 0.7569558101472995,
+  "fake_allergens": 29,
   "oversized_items": 23,
   "postprocess_gain": -0.0022220608232044192
 }

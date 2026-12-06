@@ -510,9 +510,19 @@ div[data-testid="stAlert"]:has(div[data-testid="stAlertContentError"]){backgroun
 div[data-testid="stAlert"]{box-shadow:none}
 hr{border-color:#f1f5f9!important}
 .fh-chips2{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px 0}
-.fh-trace{width:100%;border-collapse:collapse;font-size:.76rem}
-.fh-trace th{text-align:left;padding:6px 8px;color:#64748b;font-weight:700;border-bottom:1px solid #e2e8f0;text-transform:uppercase;font-size:.66rem;letter-spacing:.04em}
-.fh-trace td{padding:7px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top;color:#334155}
+/* Bảng dữ liệu (show_table + bảng "Tri thức đã tra cứu"): khung bo góc bao trọn bảng, tiêu đề nền xám nhạt căn giữa,
+   kẻ ô mảnh. !important để ghi đè kiểu bảng mặc định của markdown Streamlit (viền đậm từng ô, bảng bị cắt mép phải). */
+.fh-table-wrap{overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px;background:#fff;margin:4px 0 14px}
+.fh-trace{width:100%;border-collapse:collapse;font-size:.78rem;margin:0!important;border:none!important}
+.fh-trace th{text-align:center!important;vertical-align:middle!important;padding:9px 12px!important;color:#64748b;
+  font-weight:700;background:#f8fafc!important;border:none!important;border-bottom:1px solid #e2e8f0!important;
+  border-right:1px solid #eef2f6!important;text-transform:uppercase;font-size:.66rem;letter-spacing:.04em}
+.fh-trace td{padding:9px 12px!important;border:none!important;border-bottom:1px solid #f1f5f9!important;
+  border-right:1px solid #f1f5f9!important;vertical-align:top;color:#334155;line-height:1.45;background:#fff}
+.fh-trace th:last-child,.fh-trace td:last-child{border-right:none!important}
+.fh-trace tbody tr:last-child td{border-bottom:none!important}
+.fh-trace tbody tr:nth-child(even) td{background:#fbfcfd}
+.fh-trace tbody tr:hover td{background:#f1f5f9}
 .fh-trace small{color:#94a3b8}
 
 /* ── Thẻ cột trái (Thông tin đầu vào / Thiết lập phân tích) theo mẫu ── */
@@ -639,8 +649,9 @@ def render_qa_trace(qa, alerts=None):
             f'<br><small>({origin})</small></td><td>{_html.escape(_detail)}</td></tr>'
         )
     table = (
-        '<table class="fh-trace"><thead><tr><th>Kết quả</th><th>Nguồn tri thức</th><th>Truy vấn</th><th>Chi tiết</th></tr></thead>'
-        f'<tbody>{"".join(rows)}</tbody></table>'
+        '<div class="fh-table-wrap"><table class="fh-trace"><thead><tr><th>Kết quả</th><th>Nguồn tri thức</th>'
+        '<th>Truy vấn</th><th>Chi tiết</th></tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody></table></div>'
     ) if rows else '<p>Không có nguồn tri thức nào được truy vấn cho câu hỏi này.</p>'
     with st.expander(
         f"🔎 Tri thức đã tra cứu theo câu hỏi — {qa.get('sources_found', 0)} tìm thấy · {qa.get('sources_missing', 0)} không tìm thấy",
@@ -649,6 +660,32 @@ def render_qa_trace(qa, alerts=None):
         st.markdown(f'<div class="fh-chips2">{"".join(chips)}</div>{table}', unsafe_allow_html=True)
         for g in qa.get("knowledge_gaps", []):
             st.warning(g["reason"])
+
+
+def show_table(data, min_widths=None):
+    """Bảng HTML cùng kiểu với bảng "Tri thức đã tra cứu" (class fh-trace: tiêu đề chữ hoa, xám, đậm).
+
+    Thay cho st.dataframe: bảng dataframe vẽ trên canvas nên CSS không đổi được màu/độ đậm/chữ hoa của tiêu đề, làm
+    tiêu đề các bảng không đồng nhất. data: DataFrame hoặc list[dict]; min_widths: {tên cột: độ rộng CSS} cho cột
+    chữ dài (vd "Lý do khớp"). Bảng rộng cuộn ngang trong khung, không tràn trang.
+    """
+    df = data if isinstance(data, pd.DataFrame) else pd.DataFrame(list(data or []))
+    if df.empty:
+        return
+    min_widths = min_widths or {}
+
+    def _cell(v):
+        if v is None or (isinstance(v, float) and pd.isna(v)):
+            return ""
+        return _html.escape(str(v)).replace("\n", "<br>")
+
+    head = "".join(
+        f'<th style="min-width:{min_widths[c]}">{_html.escape(str(c))}</th>' if c in min_widths
+        else f"<th>{_html.escape(str(c))}</th>" for c in df.columns)
+    body = "".join("<tr>" + "".join(f"<td>{_cell(v)}</td>" for v in row) + "</tr>"
+                   for row in df.itertuples(index=False, name=None))
+    st.markdown(f'<div class="fh-table-wrap"><table class="fh-trace"><thead><tr>{head}</tr></thead>'
+                f"<tbody>{body}</tbody></table></div>", unsafe_allow_html=True)
 
 
 def render_pipeline_flow(title, steps):
@@ -1022,7 +1059,11 @@ def render_recognition_summary(rows, key="x", compact=False):
     title = f"🔎 Máy đọc được trên nhãn: {len(linked)} phụ gia được nhận diện" + (
         f", {len(unlinked)} cụm chưa nhận diện được" if unlinked else "")
     options = {}
-    with st.expander(title, expanded=not compact):
+    # on_change="rerun" + key: khung theo dõi trạng thái mở/đóng trong session_state để _reset_view_state đóng được
+    # khi gửi tin nhắn mới (khung không theo dõi thì trình duyệt tự nhớ trạng thái mở, code không đóng được).
+    # Khung nằm trong fragment của tin nhắn nên bấm mở/đóng chỉ vẽ lại tin nhắn đó. Khóa tách theo chế độ gọn/chi tiết:
+    # ở chế độ chi tiết khung mặc định MỞ, không bị trạng thái "đóng" của chế độ gọn đè lên.
+    with st.expander(title, expanded=not compact, key=f"fh_exp_rec_{key}_{'c' if compact else 'd'}", on_change="rerun"):
         st.caption("Chữ ở cột trái là chữ máy đọc từ ảnh. Hãy so với ảnh nhãn để biết máy có đọc nhầm không.")
         lines = []
         for i, r in enumerate(rows):
@@ -1203,14 +1244,14 @@ def render_faith_judge(res, key):
                 + (f" · ⚠️ **{n_con} câu trái với bằng chứng**" if n_con else "")
                 + f" · do {_model_display(result.get('judge_model') or result.get('judge_model_fixed'))} chấm, "
                   "cùng cách chấm đã dùng trong báo cáo")
-    st.dataframe(pd.DataFrame([{
+    show_table([{
         "Câu trong câu trả lời": c["text"],
         "Kết quả": _JUDGE_LABEL_VI.get(c["label"], c["label"]),
         "Đoạn bằng chứng giám khảo chép": c.get("quote") or "—",
         "Ghi chú": ("giám khảo ghi " + _JUDGE_LABEL_VI.get(c.get("judge_label"), str(c.get("judge_label")))
                     + " nhưng đoạn chép không có trong bằng chứng → hạ xuống 'không đề cập'")
                    if c.get("judge_label") and c.get("judge_label") != c["label"] else "",
-    } for c in claims]), width="stretch", hide_index=True)
+    } for c in claims], min_widths={"Câu trong câu trả lời": "240px", "Đoạn bằng chứng giám khảo chép": "200px"})
 
 
 def build_normalization_rows(linked_results):
@@ -1419,9 +1460,14 @@ if app_mode == WORKSPACE_REPORT:
 
 import modules.chat_history as m_history  # noqa: E402
 
+_VIEW_STATE_PREFIXES = ("detail_", "fh_exp_")
+
+
 def _reset_view_state():
-    """Bỏ trạng thái 'Xem chi tiết' của cuộc trò chuyện trước (khóa theo số thứ tự tin nhắn)."""
-    for k in [k for k in st.session_state if str(k).startswith("detail_")]:
+    """Đưa mọi câu trả lời về dạng GỌN: bỏ trạng thái 'Xem chi tiết' (detail_<i>) và trạng thái mở của các khung
+    thu gọn có theo dõi trạng thái (fh_exp_*, vd "Máy đọc được trên nhãn", "Mở nguồn"). Xóa khóa → lần vẽ sau các
+    khung trở về mặc định (đóng). Gọi khi đổi/tạo cuộc trò chuyện và khi gửi tin nhắn mới."""
+    for k in [k for k in st.session_state if str(k).startswith(_VIEW_STATE_PREFIXES)]:
         del st.session_state[k]
 
 
@@ -2336,7 +2382,7 @@ def render_analysis(res, key, compact=False):
         # nhãn expander là markdown, không phải HTML → không mã hóa HTML (trước đây hiện "&#x27;")
         _short = " · ".join(f"[{s['n']}] {s['title'][:48] + ('…' if len(s['title']) > 48 else '')}"
                             for s in cited["sources"])
-        with st.expander(f"📜 Mở nguồn: {_short}", expanded=False):
+        with st.expander(f"📜 Mở nguồn: {_short}", expanded=False, key=f"fh_exp_src_{key}", on_change="rerun"):
             render_source_list(cited["sources"], key)
 
     if compact:
@@ -2419,7 +2465,7 @@ def render_analysis(res, key, compact=False):
             for nw in (nutri_warnings or []):
                 st.warning(f"⚠️ {_vn_decimal(nw)}")
             if constraint_details:
-                st.dataframe(pd.DataFrame([
+                show_table([
                     {
                         "Bệnh lý": cd["condition"], "Chỉ số": cd["nutrient"],
                         "Giá trị": f"{cd['value']:.1f}".replace(".", ",") + f" {cd['unit']}",
@@ -2427,21 +2473,9 @@ def render_analysis(res, key, compact=False):
                                        if cd.get("upper_bound") else "—",
                         "Trong ngưỡng": "✓" if cd["I_g"] else "✗",
                     } for cd in constraint_details
-                ]), width="stretch", hide_index=True)
+                ])
 
-        # Sự cố thu hồi (Food Hazard Detector) là của SẢN PHẨM KHÁC, chủ yếu ở nước ngoài, chỉ trùng thành phần hoặc nhóm
-        # sản phẩm: hiển thị trung tính, gộp vào một mục thu gọn, không dùng hộp cảnh báo đỏ để người dùng không hiểu
-        # nhầm là chính sản phẩm này bị thu hồi. Sự cố trùng chủ đề câu hỏi xếp trước.
-        _hazards_ref = list(rel_hazards[:3]) + [h for h in other_hazards if h not in rel_hazards][:5]
-        if _hazards_ref:
-            _shown_any = True
-            with st.expander(f"📰 Sự cố thu hồi của sản phẩm khác — chỉ tham khảo ({len(_hazards_ref)})", expanded=False):
-                st.caption(
-                    "Đây là sự cố của **sản phẩm khác**, chủ yếu ở nước ngoài, có cùng thành phần hoặc nhóm sản phẩm. "
-                    "Không có nghĩa sản phẩm này bị thu hồi, và không ảnh hưởng tới kết luận an toàn ở trên."
-                )
-                for h in _hazards_ref:
-                    st.markdown(f"- [{h.get('hazard_category', '')}] {h.get('title', '')} — tác nhân: *{h.get('hazard', '')}*")
+        # Sự cố thu hồi của SẢN PHẨM KHÁC: đã chuyển sang tab "Kỹ thuật" (không phải lý do của kết luận, xem ở đó).
 
         if _gap_rest:
             # mỗi lý do kèm việc nên làm ĐÚNG với nguyên nhân đó (trước đây một câu gợi ý chung "chụp lại ảnh" cho mọi
@@ -2527,14 +2561,14 @@ def render_analysis(res, key, compact=False):
                 st.caption("Không có chữ OCR thô cho ảnh này.")
         with _t_edits:
             if _edit_rows:
-                st.dataframe(pd.DataFrame(_edit_rows), width="stretch", hide_index=True)
+                show_table(_edit_rows)
             else:
                 st.caption("Hậu xử lý không sửa chỗ nào.")
 
         st.markdown("##### 🧬 Thành phần đã nhận diện (tên trên nhãn ➔ INS / FoodOn)")
         norm_rows = build_normalization_rows(linked_results)
         if norm_rows:
-            st.dataframe(pd.DataFrame(norm_rows), width="stretch", hide_index=True)
+            show_table(norm_rows)
         else:
             st.info("Chưa nhận diện được phụ gia/dị nguyên nào để chuẩn hóa.")
 
@@ -2544,11 +2578,11 @@ def render_analysis(res, key, compact=False):
 
             if rel_regs:
                 st.markdown("##### 📐 Quy chuẩn & ngưỡng an toàn của phụ gia được hỏi")
-                st.dataframe(pd.DataFrame(regulatory_table_rows(rel_regs)), width="stretch", hide_index=True)
+                show_table(regulatory_table_rows(rel_regs))
 
             if other_regs:
                 with st.expander(f"📑 Quy chuẩn của các phụ gia còn lại trên nhãn ({len(other_regs)} chất)", expanded=False):
-                    st.dataframe(pd.DataFrame(regulatory_table_rows(other_regs)), width="stretch", hide_index=True)
+                    show_table(regulatory_table_rows(other_regs))
 
             _efsa_shown = [ew for ew in efsa_list
                            if not (focus["from_question"] and not _matches_focus(ew.get("substance", ""), focus))]
@@ -2684,11 +2718,9 @@ def render_analysis(res, key, compact=False):
                     "Phân loại FoodOn": lineage_str,
                 })
             if full_rows:
-                # row_height > 4rem: Streamlit cho chữ trong ô tự xuống dòng → "Lý do khớp" hiện đủ câu
-                st.dataframe(pd.DataFrame(full_rows), width="stretch", hide_index=True, row_height=96,
-                             column_config={"Chữ trên nhãn (trích)": st.column_config.TextColumn(width="medium"),
-                                            "Lý do khớp": st.column_config.TextColumn(width="large"),
-                                            "Ràng buộc": st.column_config.TextColumn(width="medium")})
+                # bảng HTML tự xuống dòng trong ô → "Lý do khớp" hiện đủ câu; cột chữ dài có độ rộng tối thiểu
+                show_table(full_rows, min_widths={"Chữ trên nhãn (trích)": "180px", "Lý do khớp": "260px",
+                                                  "Ràng buộc": "140px", "Phân loại FoodOn": "200px"})
             else:
                 st.info("Không cụm chữ nào trên nhãn khớp được phụ gia hay dị nguyên.")
             # chỉ giữ điều cần để ĐỌC bảng (chi tiết thuật toán đã có trong docs/MO_TA_HE_THONG.md)
@@ -2702,7 +2734,35 @@ def render_analysis(res, key, compact=False):
                 with st.expander(f"Cụm chữ không nhận ra phụ gia hay dị nguyên ({len(unlinked_rows)})", expanded=False):
                     st.caption("Các cụm này vẫn được bộ luật xét, nhưng không khớp mã, tên phụ gia hay từ khóa dị "
                                "nguyên nào — thường là chữ thường trên bao bì hoặc nguyên liệu thông thường.")
-                    st.dataframe(pd.DataFrame(unlinked_rows), width="stretch", hide_index=True)
+                    show_table(unlinked_rows)
+
+        # Sự cố thu hồi (Food Hazard Detector, SemEval-2025 Task 9): đặt ở tab Kỹ thuật vì KHÔNG phải lý do của kết luận.
+        # Trước đây nằm ở tab "Lý do kết luận" nên dễ bị đọc như một phần lý do (vd sữa non hiện 4 vụ phô mai nhiễm
+        # Listeria ở Mỹ 2007–2009). Cách ghép (pipeline.check_food_hazards) giữ nguyên; chỉ đổi chỗ hiển thị và lời giải thích.
+        # Sự cố trùng chủ đề câu hỏi xếp trước.
+        _hazards_ref = list(rel_hazards[:3]) + [h for h in other_hazards if h not in rel_hazards][:5]
+        if _hazards_ref:
+            with st.expander(f"📰 Các vụ thu hồi ở sản phẩm cùng loại trên thế giới (tham khảo) "
+                             f"({len(_hazards_ref)})", expanded=False):
+                # Phần giải thích: chữ xám nhạt, không in đậm (như các chú thích khác); danh sách vụ thu hồi ở dưới giữ
+                # chữ thường để nổi hơn.
+                st.caption(
+                    "Mục đích: cho biết sản phẩm cùng loại với sản phẩm này từng bị thu hồi vì lý do gì (vd dị nguyên "
+                    "không ghi rõ trên nhãn, nhiễm vi khuẩn), để bạn biết loại rủi ro thường gặp của nhóm sản phẩm đó.\n\n"
+                    "Cách chọn: hệ thống đối chiếu sản phẩm trong ảnh với kho 5.082 báo cáo thu hồi thực phẩm (Food "
+                    "Hazard Detector, SemEval-2025 Task 9 — phần lớn ở Mỹ và châu Âu). Một vụ được liệt kê khi thỏa cả "
+                    "hai điều kiện:\n"
+                    "1. Sản phẩm bị thu hồi cùng nhóm với sản phẩm này (vd tên có chữ \"sữa\" → nhóm sữa, gồm cả phô "
+                    "mai, sữa chua);\n"
+                    "2. Tác nhân gây thu hồi ứng với một thành phần có trên nhãn (vd nhãn có \"sữa\" → dị nguyên sữa, "
+                    "vi khuẩn Listeria).\n\n"
+                    "Mục này không có nghĩa là sản phẩm trong ảnh bị thu hồi, bị nhiễm khuẩn hay không an toàn. Đây là "
+                    "sự cố của sản phẩm khác (khác hãng, khác nước, có thể đã nhiều năm), cách ghép chỉ dựa trên từ khóa "
+                    "nên có thể không sát (vd phô mai mềm nhiễm Listeria so với sữa đã tiệt trùng). Mục này không ảnh "
+                    "hưởng tới kết luận an toàn."
+                )
+                for h in _hazards_ref:
+                    st.markdown(f"- [{h.get('hazard_category', '')}] {h.get('title', '')} — tác nhân: *{h.get('hazard', '')}*")
 
         render_faith_judge(res, key)
 
@@ -2742,13 +2802,23 @@ def render_message(msg, i):
             if b2.button("📎 Gửi ảnh khác", key=f"new_img_{i}", width="stretch"):
                 st.session_state["image_choice"] = "new"
         if msg.get("result"):
-            # Mọi câu trả lời (kể cả câu mới nhất) mặc định GỌN: kết luận · câu trả lời · nguồn 1 dòng.
-            # Bấm "Xem chi tiết phân tích" để mở các tab đánh giá, bóc tách nhãn, tri thức, kỹ thuật.
-            expanded = st.session_state.get(f"detail_{i}", False)
-            render_analysis(msg["result"], i, compact=not expanded)
-            label = "▲ Thu gọn chi tiết" if expanded else "🔎 Xem chi tiết phân tích"
-            # on_click chạy TRƯỚC lần chạy lại do bấm nút → chỉ 1 lần chạy lại trang (trước đây thêm st.rerun() = 2 lần)
-            st.button(label, key=f"toggle_detail_{i}", on_click=_toggle_detail, args=(i,))
+            _render_result_fragment(msg["result"], i)
+
+
+@st.fragment
+def _render_result_fragment(result, i):
+    """Phần phân tích của MỘT câu trả lời, chạy như một fragment của Streamlit.
+
+    Mọi câu trả lời (kể cả câu mới nhất) mặc định GỌN: kết luận · câu trả lời · nguồn 1 dòng. Bấm "Xem chi tiết phân
+    tích" để mở các tab đánh giá, bóc tách nhãn, tri thức, kỹ thuật. Nút nằm trong fragment nên khi bấm, Streamlit chỉ
+    vẽ lại tin nhắn này — trước đây cả trang chạy lại (thanh bên, mọi tin nhắn, lưu lịch sử) chỉ để đóng/mở chi tiết.
+    Nút "giám khảo LLM" bên trong vẫn gọi st.rerun() mặc định (chạy lại cả trang), như trước.
+    """
+    expanded = st.session_state.get(f"detail_{i}", False)
+    render_analysis(result, i, compact=not expanded)
+    label = "▲ Thu gọn chi tiết" if expanded else "🔎 Xem chi tiết phân tích"
+    # on_click chạy TRƯỚC lần chạy lại fragment → đúng 1 lần vẽ lại, chỉ trong phạm vi fragment
+    st.button(label, key=f"toggle_detail_{i}", on_click=_toggle_detail, args=(i,))
 
 
 def render_context_chips():
@@ -2779,6 +2849,11 @@ def _preview_user_message(prompt):
 _pending_prompt = st.session_state.get("fh_chat_input")
 if _pending_prompt is not None and not ((_pending_prompt.text or "").strip() or list(_pending_prompt.files or [])):
     _pending_prompt = None
+
+# Vừa gửi tin nhắn mới (hoặc chọn dùng ảnh cũ / gửi ảnh khác): thu gọn MỌI câu trả lời cũ trước khi vẽ — bỏ "Xem chi
+# tiết" và đóng các khung đang mở — để hai lần chạy lại của lượt này chỉ vẽ dạng gọn.
+if _pending_prompt is not None or st.session_state.get("image_choice") is not None:
+    _reset_view_state()
 
 if not chat and _pending_prompt is None:
     st.markdown(
@@ -2865,4 +2940,6 @@ if _prompt is not None or _choice is not None:
                 ("error", f"Đã xảy ra lỗi khi xử lý: `{_html.escape(str(_exc))[:300]}`. Vui lòng thử lại hoặc gửi ảnh khác.")
             ]})
     _persist_history()  # lưu ngay sau mỗi lượt (kể cả lượt báo lỗi) vào data/chat_history/
+    # Thu gọn lần nữa trước khi vẽ lại: nút "Dùng ảnh cũ / Gửi ảnh khác" đặt image_choice SAU chỗ thu gọn đầu trang.
+    _reset_view_state()
     st.rerun()

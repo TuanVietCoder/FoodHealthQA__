@@ -77,10 +77,13 @@ def edit1(a, b):
 
 def _stop_patterns():
     """Danh sách điểm dừng của bộ tách thành phần (đọc từ mã nguồn để luôn khớp phiên bản đang dùng)."""
+    import ast
     src = (ROOT / "modules" / "ocr_extractor.py").read_text(encoding="utf-8")
-    block = src[src.index("stop_patterns = ["):]
-    block = block[:block.index("]\n")]
-    return [eval(x) for x in re.findall(r'(r"[^"]+")', block)]  # noqa: S307 — chuỗi regex hằng trong mã nguồn
+    # Đọc cả danh sách bằng ast: mẫu viết trải nhiều dòng (chuỗi nối liền) vẫn được ghép đúng.
+    for node in ast.walk(ast.parse(src)):
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "stop_patterns" for t in node.targets):
+            return list(ast.literal_eval(node.value))
+    raise RuntimeError("không tìm thấy stop_patterns trong modules/ocr_extractor.py")
 
 
 STOPS = _stop_patterns()

@@ -106,6 +106,32 @@ def allergens_in(text):
     return {a for a, kws in ALLERGEN_KEYWORDS.items() if any(contains_label_term(t, kw) for kw in kws)}
 
 
+_CODE_KW = re.compile(r"^(?:INS|E)\s*(\d{3,4}[a-z]?)$", re.IGNORECASE)
+
+
+def _allergen_codes():
+    out = {}
+    for a, kws in ALLERGEN_KEYWORDS.items():
+        for kw in kws:
+            m = _CODE_KW.match(kw.strip())
+            if m:
+                key = normalize_ins_key(m.group(1))
+                if key:
+                    out.setdefault(key, set()).add(a)
+    return out
+
+
+ALLERGEN_CODES = _allergen_codes()
+
+
+def code_allergens(codes):
+    """Dị nguyên suy ra từ mã phụ gia đã liên kết (vd. sulfit 220–228).
+
+    Dùng cho cả hai phía (chuẩn và OCR): chữ chuẩn hay ghi mã trần "(223)" nên từ khóa "INS 223" không bắt được,
+    trong khi phía OCR đã được hậu xử lý gắn tiền tố INS."""
+    return {a for c in codes for a in ALLERGEN_CODES.get(c, ())}
+
+
 def load_images(cache_path=CACHE, benchmark_path=BENCHMARK, order="row"):
     """[(tên ảnh, chữ OCR thô, danh sách thành phần chuẩn)] — mỗi ảnh một lần.
 
@@ -145,8 +171,8 @@ def evaluate(images):
         raw_tok, _ = coverage(raw, ref)
         ref_mentions = parse_ingredients_from_ocr(label_text(ref), include_allergen_statements=True)
         gold_codes, got_codes = codes_from_mentions(ref_mentions), codes_from_mentions(mentions)
-        gold_al = allergens_in(ref)
-        got_al = allergens_in(" ".join(m.get("raw_mention", "") for m in mentions))
+        gold_al = allergens_in(ref) | code_allergens(gold_codes)
+        got_al = allergens_in(" ".join(m.get("raw_mention", "") for m in mentions)) | code_allergens(got_codes)
         oversized = sum(len(m.get("raw_mention", "")) > OVERSIZED_CHARS for m in mentions)
         tot["code_tp"] += len(got_codes & gold_codes); tot["code_fp"] += len(got_codes - gold_codes)
         tot["code_fn"] += len(gold_codes - got_codes)
